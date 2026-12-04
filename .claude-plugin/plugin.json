@@ -1,0 +1,13 @@
+{
+  "name": "terminology",
+  "version": "1.0.0",
+  "description": "A qualified human architect approves every concept and term in the glossary of a project before code uses it: the terminologist, the edit hook, the commit hook and the glossary check.",
+  "author": {
+    "name": "olebru",
+    "url": "https://github.com/olebru"
+  },
+  "homepage": "https://github.com/olebru/terminology",
+  "repository": "https://github.com/olebru/terminology",
+  "license": "LicenseRef-AllRightsReserved",
+  "keywords": ["glossary", "terminology", "naming"]
+}

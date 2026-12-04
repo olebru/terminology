@@ -1,0 +1,15 @@
+{
+  "name": "olebru",
+  "owner": {
+    "name": "olebru",
+    "url": "https://github.com/olebru"
+  },
+  "description": "Claude Code plugins from github.com/olebru.",
+  "plugins": [
+    {
+      "name": "terminology",
+      "source": "./",
+      "description": "A qualified human architect approves every concept and term in the glossary of a project before code uses it."
+    }
+  ]
+}

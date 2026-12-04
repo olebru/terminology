@@ -6,12 +6,12 @@ definition: >-
   reads the tool input (file_path, content, old_string, new_string, replace_all), applies the edit in
   memory and runs the glossary check on the text before and after the edit. It returns the
   permission decision deny when a declared name that is new in the text after the edit has a word
-  outside the vocabulary, or when the edit adds an occurrence of a rejected word; the reason lists
-  path:line, the word and the concept of each finding and names the terminologist as the agent that
-  writes the term proposal. It fetches the default branch at most once per fetch interval. When the
-  glossary cannot be read, it allows the edit and returns a system message; when the script crashes,
-  the edit goes through. It skips every check when glossary/vocabulary.txt is absent on the default
-  branch.
+  outside the vocabulary, a word outside its contexts or an ambiguous word, or when the edit adds an
+  occurrence of a rejected word; the reason lists path:line, the word and the concepts of each
+  finding and names the terminologist as the agent that writes the term proposal. It fetches the
+  default branch at most once per fetch interval. When the glossary cannot be read, it allows the
+  edit and returns a system message; when the script crashes, the edit goes through. It skips every
+  check when glossary/general-words.txt is absent on the default branch.
 kind-of: claude-code-hook
 terms:
   - { term: edit hook, status: preferred }

@@ -8,7 +8,7 @@ definition: >-
   message. It runs the glossary check on the staged files against HEAD and denies the commit on any
   finding, listing the first 25; on -a or --all; on a commit that mixes files under glossary/ with
   other files, where the Contextive file counts as a glossary file; and on a staged Contextive file
-  that differs from the generated one. It skips every check when glossary/vocabulary.txt is absent
+  that differs from the generated one. It skips every check when glossary/general-words.txt is absent
   on the default branch.
 kind-of: claude-code-hook
 terms:
