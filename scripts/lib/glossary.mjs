@@ -1,9 +1,10 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { gitOrNull, readObjects } from './default-branch.mjs';
+import { regularPlural, termWords } from './words.mjs';
 
 export const glossaryFolder = 'glossary';
-export const vocabularyPath = 'glossary/vocabulary.txt';
+export const generalWordsPath = 'glossary/general-words.txt';
 export const contextsPath = 'glossary/contexts.yml';
 export const glossaryCheckConfigurationPath = 'glossary/glossary-check.yml';
 export const contextiveFilePath = 'contextive.glossary.yml';
@@ -106,10 +107,10 @@ export async function parseGlossary(files, treeId = null) {
   const concepts = [];
   let contexts = [];
   let configurationSource = {};
-  let vocabulary = null;
+  let generalWords = null;
   for (const [filePath, text] of [...files.entries()].sort(([first], [second]) => (first < second ? -1 : first > second ? 1 : 0))) {
-    if (filePath === vocabularyPath) {
-      vocabulary = text.split('\n').map(line => line.trim()).filter(line => line.length > 0);
+    if (filePath === generalWordsPath) {
+      generalWords = text.split('\n').map(line => line.trim()).filter(line => line.length > 0);
     } else if (filePath === contextsPath) {
       contexts = (await yamlParse(text))?.contexts ?? [];
     } else if (filePath === glossaryCheckConfigurationPath) {
@@ -126,7 +127,7 @@ export async function parseGlossary(files, treeId = null) {
       paths: context.paths ?? [],
     })),
     concepts,
-    vocabulary,
+    generalWords,
     configuration: {
       exemptPaths: configurationSource['exempt-paths'] ?? [],
       programmingLanguages: configurationSource['programming-languages'] ?? {},
@@ -157,16 +158,15 @@ function filesFromObjects(root, entries) {
 }
 
 export function glossaryTreeId(root, ref) {
-  const output = gitOrNull(root, ['ls-tree', ref, '--', glossaryFolder, vocabularyPath]);
+  const output = gitOrNull(root, ['ls-tree', ref, '--', glossaryFolder, generalWordsPath]);
   if (output === null) {
     return { readable: false };
   }
   const treeLine = output.split('\n').find(line => line.endsWith('\t' + glossaryFolder));
-  const vocabularyLine = output.split('\n').find(line => line.endsWith('\t' + vocabularyPath));
   return {
     readable: true,
     treeId: treeLine ? treeLine.split(' ')[2].split('\t')[0] : null,
-    hasVocabulary: vocabularyLine !== undefined,
+    hasGeneralWords: output.split('\n').some(line => line.endsWith('\t' + generalWordsPath)),
   };
 }
 
@@ -205,7 +205,7 @@ export async function readGlossaryFromRef(root, ref, dataFolder = process.env.CL
   if (!tree.readable) {
     return { readable: false };
   }
-  if (!tree.hasVocabulary) {
+  if (!tree.hasGeneralWords) {
     return { readable: true, glossary: null };
   }
   const cached = readGlossaryCache(dataFolder, tree.treeId);
@@ -258,15 +258,47 @@ export function preferredTerm(concept) {
   return (concept.terms ?? []).find(term => term.status === 'preferred')?.term ?? concept.id;
 }
 
-export function conceptContexts(glossary) {
-  return new Map(glossary.contexts.map(context => [context.id, context]));
+export function contextsCoveringPath(glossary, filePath) {
+  return glossary.contexts.filter(context => matchesAnyGlob(filePath, context.paths)).map(context => context.id);
 }
 
 export function termAppliesToPath(glossary, concept, term, filePath) {
-  const contextsById = conceptContexts(glossary);
-  const contextIds = term.contexts ?? concept.contexts ?? [];
-  return contextIds.some(contextId => {
-    const context = contextsById.get(contextId);
-    return context !== undefined && matchesAnyGlob(filePath, context.paths);
-  });
+  const contextIds = contextsCoveringPath(glossary, filePath);
+  return (term.contexts ?? concept.contexts ?? []).some(contextId => contextIds.includes(contextId));
+}
+
+export function implementingConcepts(glossary, declaredName) {
+  return glossary.concepts
+    .filter(concept =>
+      Object.values(concept['implemented-by'] ?? {})
+        .flatMap(value => (value !== null && typeof value === 'object' && !Array.isArray(value) ? Object.values(value) : [value]).flat())
+        .some(entry => [String(entry), ...String(entry).split('.')].includes(declaredName)),
+    )
+    .map(concept => concept.id);
+}
+
+export function countedTerms(glossary) {
+  return glossary.concepts
+    .filter(concept => concept.status === 'approved')
+    .flatMap(concept =>
+      (concept.terms ?? [])
+        .filter(term => term.status === 'preferred' || (term.status === 'admitted' && (term.use === undefined || term.use === 'code')))
+        .map(term => ({ concept, term, words: termWords(String(term.term)) })),
+    )
+    .filter(entry => entry.words.length > 0);
+}
+
+export function conceptsByTerm(glossary) {
+  const terms = new Map();
+  for (const entry of countedTerms(glossary)) {
+    const plural = [...entry.words.slice(0, -1), regularPlural(entry.words[entry.words.length - 1])];
+    for (const key of [entry.words.join(' '), plural.join(' ')]) {
+      const ids = terms.get(key) ?? [];
+      if (!ids.includes(entry.concept.id)) {
+        ids.push(entry.concept.id);
+      }
+      terms.set(key, ids);
+    }
+  }
+  return terms;
 }

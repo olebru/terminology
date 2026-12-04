@@ -76,8 +76,8 @@ test('the edit hook allows an edit without findings', t => {
   assert.equal(result.output, null);
 });
 
-test('the edit hook skips every check when the vocabulary is absent on the default branch', t => {
-  const project = createProject({ vocabulary: null });
+test('the edit hook skips every check when the general words are absent on the default branch', t => {
+  const project = createProject({ generalWords: null });
   t.after(project.remove);
   const result = runHook('edit-hook.mjs', project, editInput(project, 'src/check.js', 'const glossaryFinding = 1;\n'));
   assert.equal(result.output, null);
@@ -187,7 +187,7 @@ test('the commit hook denies -a and --all', t => {
 test('the commit hook denies a commit that mixes glossary/ with other files', t => {
   const project = createProject();
   t.after(project.remove);
-  writeProjectFile(project.root, 'glossary/vocabulary.txt', 'glossary\ntext\n');
+  writeProjectFile(project.root, 'glossary/general-words.txt', 'glossary\ntext\n');
   writeProjectFile(project.root, 'src/check.js', 'const glossaryText = 1;\n');
   runGit(project.root, ['add', '--all']);
   const result = runHook('commit-hook.mjs', project, bashInput(project, 'git commit -m "Change"'));

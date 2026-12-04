@@ -9,11 +9,11 @@ function writeOutput(output) {
   process.stdout.write(JSON.stringify(output) + '\n');
 }
 
-export function findingReason(relativePath, findings) {
+export function findingReason(relativePath, findings, glossary) {
   return [
     `The edit hook of terminology denied this edit of ${relativePath}:`,
-    formatFindings(findings),
-    'A new declared name may contain only words in glossary/vocabulary.txt, and an edit may not add a rejected word.',
+    formatFindings(findings, glossary),
+    'A new declared name may contain only counted terms of the glossary, within their contexts, and the general words in glossary/general-words.txt, and an edit may not add a rejected word.',
     'Use the approved term from the glossary, or start the terminologist with these findings: it writes a term proposal, and a qualified human architect approves it before code uses the word.',
   ].join('\n');
 }
@@ -40,7 +40,7 @@ async function main() {
     hookSpecificOutput: {
       hookEventName: 'PreToolUse',
       permissionDecision: 'deny',
-      permissionDecisionReason: findingReason(file.relativePath, findings),
+      permissionDecisionReason: findingReason(file.relativePath, findings, loaded.glossary),
     },
   });
 }

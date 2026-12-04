@@ -37,7 +37,7 @@ test('fetchDefaultBranchAfterFetchInterval fetches only after the fetch interval
 test('readObjects reads blobs by object name and marks missing ones', t => {
   const project = createProject();
   t.after(project.remove);
-  const texts = readObjects(project.root, ['HEAD:glossary/vocabulary.txt', 'HEAD:absent.txt']);
-  assert.match(texts.get('HEAD:glossary/vocabulary.txt'), /^check\n/);
+  const texts = readObjects(project.root, ['HEAD:glossary/general-words.txt', 'HEAD:absent.txt']);
+  assert.match(texts.get('HEAD:glossary/general-words.txt'), /^check\n/);
   assert.equal(texts.get('HEAD:absent.txt'), null);
 });

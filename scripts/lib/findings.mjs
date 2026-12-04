@@ -1,9 +1,11 @@
 import { declaredNames, programmingLanguageOf } from './declared-names.mjs';
-import { preferredTerm, termAppliesToPath } from './glossary.mjs';
+import { conceptsByTerm, implementingConcepts, preferredTerm, termAppliesToPath } from './glossary.mjs';
 import { lineAt, lineStarts, splitIntoWords, termWords, textWords } from './words.mjs';
 
 export const wordOutsideTheVocabulary = 'word outside the vocabulary';
 export const rejectedWord = 'rejected word';
+export const wordOutsideItsContexts = 'word outside its contexts';
+export const ambiguousWord = 'ambiguous word';
 
 function occursAsName(text, name) {
   const boundary = /[\p{L}\p{N}_$]/u;
@@ -22,7 +24,15 @@ function vocabularyFindings(filePath, before, after, glossary) {
   if (language === null) {
     return [];
   }
-  const vocabulary = new Set(glossary.vocabulary);
+  const generalWords = new Set(glossary.generalWords);
+  const terms = conceptsByTerm(glossary);
+  const termsInPath = conceptsByTerm({
+    ...glossary,
+    concepts: glossary.concepts.map(concept => ({
+      ...concept,
+      terms: (concept.terms ?? []).filter(term => termAppliesToPath(glossary, concept, term, filePath)),
+    })),
+  });
   const starts = lineStarts(after);
   const fileNameIsNew = before === null;
   const findings = [];
@@ -33,19 +43,37 @@ function vocabularyFindings(filePath, before, after, glossary) {
     if (!isNew) {
       continue;
     }
-    for (const word of splitIntoWords(declared.name)) {
+    const words = splitIntoWords(declared.name);
+    for (let start = 0; start < words.length; ) {
+      let end = words.length;
+      while (end > start + 1 && !terms.has(words.slice(start, end).join(' '))) {
+        end--;
+      }
+      const word = words.slice(start, end).join(' ');
+      start = end;
       const key = declared.name + '\0' + word;
-      if (vocabulary.has(word) || reported.has(key)) {
+      if (reported.has(key)) {
+        continue;
+      }
+      const finding = { path: filePath, line: isFileName ? 1 : lineAt(starts, declared.offset), word, name: declared.name };
+      const concepts = terms.get(word);
+      const conceptsInPath = termsInPath.get(word) ?? [];
+      if (concepts === undefined) {
+        if (generalWords.has(word)) {
+          continue;
+        }
+        finding.rule = wordOutsideTheVocabulary;
+      } else if (conceptsInPath.length === 0) {
+        finding.rule = wordOutsideItsContexts;
+        finding.concepts = concepts;
+      } else if (conceptsInPath.length > 1 && conceptsInPath.filter(id => implementingConcepts(glossary, declared.name).includes(id)).length !== 1) {
+        finding.rule = ambiguousWord;
+        finding.concepts = conceptsInPath;
+      } else {
         continue;
       }
       reported.add(key);
-      findings.push({
-        path: filePath,
-        line: isFileName ? 1 : lineAt(starts, declared.offset),
-        rule: wordOutsideTheVocabulary,
-        word,
-        name: declared.name,
-      });
+      findings.push(finding);
     }
   }
   return findings;
@@ -142,16 +170,26 @@ export function findingsForFile(filePath, before, after, glossary) {
   );
 }
 
-export function formatFinding(finding) {
+export function formatFinding(finding, glossary) {
   const location = finding.path + ':' + finding.line;
   if (finding.rule === rejectedWord) {
     return `${location}: ${finding.rule} "${finding.word}" of the concept ${finding.concept}; use "${finding.replacement}"`;
   }
-  return `${location}: ${finding.rule} "${finding.word}" in the declared name ${finding.name}`;
+  const text = `${location}: ${finding.rule} "${finding.word}" in the declared name ${finding.name}`;
+  if (finding.concepts === undefined) {
+    return text;
+  }
+  const concepts = finding.concepts
+    .map(id => `${id} (${(glossary.concepts.find(concept => concept.id === id)?.contexts ?? []).join(', ')})`)
+    .join(', ');
+  if (finding.rule === ambiguousWord) {
+    return `${text}; the word maps to ${concepts}; list ${finding.name} in implemented-by of exactly one`;
+  }
+  return `${text}; the word maps to ${concepts}`;
 }
 
-export function formatFindings(findings, limit = Infinity) {
-  const lines = findings.slice(0, limit).map(formatFinding);
+export function formatFindings(findings, glossary, limit = Infinity) {
+  const lines = findings.slice(0, limit).map(finding => formatFinding(finding, glossary));
   if (findings.length > limit) {
     lines.push(`and ${findings.length - limit} more`);
   }

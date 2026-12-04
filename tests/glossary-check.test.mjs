@@ -42,7 +42,7 @@ test('--staged checks the staged files against HEAD', t => {
 test('--staged reports a change that mixes glossary/ with other files', t => {
   const project = createProject({ files: { 'src/check.js': 'const glossaryText = 1;\n' } });
   t.after(project.remove);
-  writeProjectFile(project.root, 'glossary/vocabulary.txt', 'glossary\ntext\nfinding\n');
+  writeProjectFile(project.root, 'glossary/general-words.txt', 'glossary\ntext\nfinding\n');
   writeProjectFile(project.root, 'src/check.js', 'const glossaryText = 2;\n');
   runGit(project.root, ['add', '--all']);
   const result = runScript('glossary-check.mjs', { cwd: project.root, args: ['--staged'] });
@@ -74,8 +74,8 @@ test('--edit reads a PreToolUse input from stdin', t => {
   assert.match(result.stdout, /src\/check\.js:1: word outside the vocabulary "finding"/);
 });
 
-test('every mode skips every check when the vocabulary is absent on the default branch', t => {
-  const project = createProject({ vocabulary: null, files: { 'src/check.js': 'const glossaryFinding = 1;\n' } });
+test('every mode skips every check when the general words are absent on the default branch', t => {
+  const project = createProject({ generalWords: null, files: { 'src/check.js': 'const glossaryFinding = 1;\n' } });
   t.after(project.remove);
   const result = runScript('glossary-check.mjs', { cwd: project.root, args: ['--all'] });
   assert.equal(result.status, 0);
@@ -83,11 +83,11 @@ test('every mode skips every check when the vocabulary is absent on the default 
 });
 
 test('--glossary reads the glossary from another ref', t => {
-  const project = createProject({ vocabulary: null, files: { 'src/check.js': 'const glossaryFinding = 1;\n' } });
+  const project = createProject({ generalWords: null, files: { 'src/check.js': 'const glossaryFinding = 1;\n' } });
   t.after(project.remove);
-  writeProjectFile(project.root, 'glossary/vocabulary.txt', 'glossary\n');
-  runGit(project.root, ['add', 'glossary/vocabulary.txt']);
-  runGit(project.root, ['commit', '--quiet', '-m', 'Add the vocabulary']);
+  writeProjectFile(project.root, 'glossary/general-words.txt', 'glossary\n');
+  runGit(project.root, ['add', 'glossary/general-words.txt']);
+  runGit(project.root, ['commit', '--quiet', '-m', 'Add the general words']);
   const result = runScript('glossary-check.mjs', { cwd: project.root, args: ['--all', '--glossary', 'HEAD'] });
   assert.equal(result.status, 1);
   assert.match(result.stdout, /"finding"/);

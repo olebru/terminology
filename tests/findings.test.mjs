@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { findingsForFile, formatFinding, rejectedWord, wordOutsideTheVocabulary } from '../scripts/lib/findings.mjs';
+import { ambiguousWord, findingsForFile, formatFinding, rejectedWord, wordOutsideItsContexts, wordOutsideTheVocabulary } from '../scripts/lib/findings.mjs';
 import { camelCase, rejectedTerm } from './project.mjs';
 
 const conceptPlanRejectedTerm = rejectedTerm('concept-plan');
@@ -8,9 +8,12 @@ const conceptPlanRejectedTerm = rejectedTerm('concept-plan');
 function glossaryWith(concepts) {
   return {
     treeId: null,
-    contexts: [{ id: 'terminology', description: '', paths: ['.claude/**', 'docs/**', 'src/**'] }],
+    contexts: [
+      { id: 'terminology', description: '', paths: ['.claude/**', 'docs/**', 'src/**'] },
+      { id: 'web', description: '', paths: ['web/**'] },
+    ],
     concepts,
-    vocabulary: ['glossary', 'check', 'concept', 'term', 'text'],
+    generalWords: ['glossary', 'check', 'concept', 'term', 'text'],
     configuration: { exemptPaths: [], programmingLanguages: {}, qualifiedHumanArchitects: [] },
   };
 }
@@ -98,4 +101,91 @@ test('a retired term names the term that replaces it', () => {
   };
   const findings = findingsForFile('docs/glossary.md', '', 'the term list\n', glossaryWith([retired]));
   assert.equal(findings[0].replacement, 'glossary');
+});
+
+test('the longest counted term that starts at a word matches the whole term', () => {
+  const glossary = { id: 'glossary', status: 'approved', contexts: ['terminology'], terms: [{ term: 'glossary', status: 'preferred' }] };
+  const inPath = { id: 'glossary-check', status: 'approved', contexts: ['terminology'], terms: [{ term: 'glossary check', status: 'preferred' }] };
+  const outside = { ...inPath, contexts: ['web'] };
+  assert.deepEqual(findingsForFile('src/check.js', '', 'const glossaryCheck = 1;\n', { ...glossaryWith([glossary, inPath]), generalWords: ['text'] }), []);
+  assert.deepEqual(findingsForFile('src/check.js', '', 'const glossaryCheck = 1;\n', { ...glossaryWith([glossary, outside]), generalWords: ['text'] }), [
+    { path: 'src/check.js', line: 1, rule: wordOutsideItsContexts, word: 'glossary check', name: 'glossaryCheck', concepts: ['glossary-check'] },
+  ]);
+});
+
+test('the regular plural of the last word of a counted term matches its concept', () => {
+  const inPath = { id: 'glossary-finding', status: 'approved', contexts: ['terminology'], terms: [{ term: 'finding', status: 'preferred' }] };
+  const outside = { ...inPath, contexts: ['web'] };
+  assert.deepEqual(findingsForFile('src/check.js', '', 'const textFindings = 1;\n', glossaryWith([inPath])), []);
+  const findings = findingsForFile('src/check.js', '', 'const textFindings = 1;\n', glossaryWith([outside]));
+  assert.deepEqual(findings.map(finding => [finding.word, finding.concepts]), [['findings', ['glossary-finding']]]);
+});
+
+test('a word outside the counted terms and the general words is a word outside the vocabulary', () => {
+  const concept = { id: 'glossary-check', status: 'approved', contexts: ['terminology'], terms: [{ term: 'glossary check', status: 'preferred' }] };
+  assert.deepEqual(findingsForFile('src/check.js', '', 'const glossaryCheckCache = 1;\n', { ...glossaryWith([concept]), generalWords: ['text'] }), [
+    { path: 'src/check.js', line: 1, rule: wordOutsideTheVocabulary, word: 'cache', name: 'glossaryCheckCache' },
+  ]);
+});
+
+test('a term of a proposed or as-is concept is not counted', () => {
+  const concepts = [
+    { id: 'cache', status: 'proposed', contexts: ['terminology'], terms: [{ term: 'cache', status: 'preferred' }] },
+    { id: 'queue', status: 'as-is', contexts: ['terminology'], terms: [{ term: 'queue', status: 'preferred' }] },
+  ];
+  const findings = findingsForFile('src/check.js', '', 'const cacheQueue = 1;\n', glossaryWith(concepts));
+  assert.deepEqual(findings.map(finding => [finding.rule, finding.word]), [
+    [wordOutsideTheVocabulary, 'cache'],
+    [wordOutsideTheVocabulary, 'queue'],
+  ]);
+});
+
+test('an admitted term with use docs is not counted', () => {
+  const concept = {
+    id: 'glossary-check',
+    status: 'approved',
+    contexts: ['terminology'],
+    terms: [
+      { term: 'glossary check', status: 'preferred' },
+      { term: 'check run', status: 'admitted', use: 'docs' },
+    ],
+  };
+  const findings = findingsForFile('src/check.js', '', 'const checkRun = 1;\n', glossaryWith([concept]));
+  assert.deepEqual(findings.map(finding => [finding.rule, finding.word]), [[wordOutsideTheVocabulary, 'run']]);
+});
+
+test('a counted term outside the paths of its contexts is a word outside its contexts', () => {
+  const glossary = { id: 'glossary', status: 'approved', contexts: ['web'], terms: [{ term: 'glossary', status: 'preferred' }] };
+  const findings = findingsForFile('src/check.js', '', 'const textGlossary = 1;\n', glossaryWith([glossary]));
+  assert.deepEqual(findings.map(finding => [finding.rule, finding.word, finding.concepts]), [[wordOutsideItsContexts, 'glossary', ['glossary']]]);
+});
+
+test('a counted term that names more than one concept in the paths is an ambiguous word unless implemented-by of exactly one lists the name', () => {
+  const list = { id: 'list-entry', status: 'approved', contexts: ['terminology'], terms: [{ term: 'entry', status: 'preferred' }] };
+  const log = { ...list, id: 'log-entry' };
+  assert.deepEqual(findingsForFile('src/check.js', '', 'const textEntry = 1;\n', glossaryWith([list, log])), [
+    { path: 'src/check.js', line: 1, rule: ambiguousWord, word: 'entry', name: 'textEntry', concepts: ['list-entry', 'log-entry'] },
+  ]);
+  assert.deepEqual(findingsForFile('src/check.js', '', 'const textEntry = 1;\n', glossaryWith([list, { ...log, 'implemented-by': { code: ['Log.textEntry'] } }])), []);
+  assert.deepEqual(findingsForFile('src/check.js', '', 'const textEntry = 1;\n', glossaryWith([list, { ...log, contexts: ['web'] }])), []);
+});
+
+test('a counted term listed in the general words still maps to its concept', () => {
+  const glossary = { id: 'glossary', status: 'approved', contexts: ['web'], terms: [{ term: 'glossary', status: 'preferred' }] };
+  const findings = findingsForFile('src/check.js', '', 'const glossary = 1;\n', { ...glossaryWith([glossary]), generalWords: ['glossary'] });
+  assert.deepEqual(findings.map(finding => [finding.rule, finding.word]), [[wordOutsideItsContexts, 'glossary']]);
+});
+
+test('the findings of counted terms list the concepts with their context ids', () => {
+  const outside = glossaryWith([{ id: 'glossary-check', status: 'approved', contexts: ['web'], terms: [{ term: 'glossary check', status: 'preferred' }] }]);
+  assert.equal(
+    formatFinding(findingsForFile('src/check.js', '', 'const glossaryCheck = 1;\n', outside)[0], outside),
+    'src/check.js:1: word outside its contexts "glossary check" in the declared name glossaryCheck; the word maps to glossary-check (web)',
+  );
+  const list = { id: 'list-entry', status: 'approved', contexts: ['terminology'], terms: [{ term: 'entry', status: 'preferred' }] };
+  const ambiguous = glossaryWith([list, { ...list, id: 'log-entry', contexts: ['terminology', 'web'] }]);
+  assert.equal(
+    formatFinding(findingsForFile('src/check.js', '', 'const textEntry = 1;\n', ambiguous)[0], ambiguous),
+    'src/check.js:1: ambiguous word "entry" in the declared name textEntry; the word maps to list-entry (terminology), log-entry (terminology, web); list textEntry in implemented-by of exactly one',
+  );
 });

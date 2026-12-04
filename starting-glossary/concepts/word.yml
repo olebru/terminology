@@ -5,8 +5,12 @@ definition: >-
   One lowercase run of letters and digits. The glossary check splits a declared name into words on
   _ - . / and space, between a lowercase letter or digit and an uppercase letter, and before the last
   uppercase letter of a run of uppercase letters followed by a lowercase letter; it drops numbers and
-  single letters and lowercases the rest. Words match exactly, without stemming. The vocabulary is a
-  list of words.
+  single letters and lowercases the rest. Words match exactly, without stemming, with one exception:
+  the regular plural of the last word of a counted term matches that term, formed with es after s,
+  x, z, ch or sh, with ies in place of a y after a consonant, and with s otherwise. The glossary
+  check matches the words of a new declared name from the first word on: at each word it takes the
+  longest counted term that starts there, and otherwise the word alone, which must be a general
+  word. The declared name maps to the concepts of the counted terms it matched.
 not: >-
   A term, which names a concept and can have more than one word. A declared name, which the glossary
   check splits into words.

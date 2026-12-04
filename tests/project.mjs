@@ -15,7 +15,7 @@ process.env.GIT_AUTHOR_EMAIL = 'tests@terminology.invalid';
 process.env.GIT_COMMITTER_NAME = 'terminology tests';
 process.env.GIT_COMMITTER_EMAIL = 'tests@terminology.invalid';
 
-export const testVocabulary = [
+export const testGeneralWords = [
   'check', 'claude', 'code', 'concept', 'contextive', 'default', 'edit', 'file', 'glossary', 'hook', 'path',
   'plan', 'term', 'terminology', 'text', 'vocabulary', 'word', 'words',
 ];
@@ -30,7 +30,7 @@ export function writeProjectFile(root, filePath, text) {
   writeFileSync(absolutePath, text);
 }
 
-export function createProject({ vocabulary = testVocabulary, files = {}, contexts = null } = {}) {
+export function createProject({ generalWords = testGeneralWords, files = {}, contexts = null } = {}) {
   const folder = mkdtempSync(path.join(os.tmpdir(), 'terminology-project-'));
   const origin = path.join(folder, 'origin.git');
   const root = path.join(folder, 'project');
@@ -42,8 +42,8 @@ export function createProject({ vocabulary = testVocabulary, files = {}, context
   if (contexts !== null) {
     writeProjectFile(root, 'glossary/contexts.yml', contexts);
   }
-  if (vocabulary !== null) {
-    writeProjectFile(root, 'glossary/vocabulary.txt', vocabulary.join('\n') + '\n');
+  if (generalWords !== null) {
+    writeProjectFile(root, 'glossary/general-words.txt', generalWords.join('\n') + '\n');
   }
   for (const [filePath, text] of Object.entries(files)) {
     writeProjectFile(root, filePath, text);

@@ -5,8 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { parse, parseDocument } from '../vendor/yaml/dist/index.js';
 import { contextiveFile } from './contextive-file.mjs';
 import { repositoryRoot } from './lib/default-branch.mjs';
-import { contextiveFilePath, contextsPath, glossaryFolder, readGlossaryFromFolder, vocabularyPath } from './lib/glossary.mjs';
-import { commitArgument, reviewTable, startingVocabulary, writeVocabulary } from './starting-vocabulary.mjs';
+import { contextiveFilePath, contextsPath, generalWordsPath, glossaryFolder, readGlossaryFromFolder } from './lib/glossary.mjs';
+import { commitArgument, reviewTable, startingGeneralWords, writeGeneralWords } from './starting-general-words.mjs';
 
 export const startingGlossaryFolder = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'starting-glossary');
 
@@ -70,16 +70,16 @@ export async function adopt(root, commit) {
     report.push('added the context terminology to ' + contextsPath);
   }
   const glossary = await readGlossaryFromFolder(root);
-  if (existsSync(path.join(root, vocabularyPath))) {
-    report.push('clash: ' + vocabularyPath + ' exists; adoption kept it and built no starting vocabulary');
+  if (existsSync(path.join(root, generalWordsPath))) {
+    report.push('clash: ' + generalWordsPath + ' exists; adoption kept it and built no starting general words');
   } else {
-    const words = startingVocabulary(root, commit, glossary);
-    writeVocabulary(root, words);
+    const words = startingGeneralWords(root, commit, glossary);
+    writeGeneralWords(root, words);
     report.push(reviewTable(words));
-    report.push(`wrote ${vocabularyPath}: ${words.length} words from ${commit}`);
+    report.push(`wrote ${generalWordsPath}: ${words.length} words from ${commit}`);
   }
-  const withVocabulary = await readGlossaryFromFolder(root);
-  writeFileSync(path.join(root, contextiveFilePath), contextiveFile(withVocabulary));
+  const withGeneralWords = await readGlossaryFromFolder(root);
+  writeFileSync(path.join(root, contextiveFilePath), contextiveFile(withGeneralWords));
   report.push('wrote ' + contextiveFilePath);
   return report;
 }

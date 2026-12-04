@@ -11,7 +11,7 @@ import {
   repositoryRoot,
 } from './lib/default-branch.mjs';
 import { findingsForFile, formatFindings } from './lib/findings.mjs';
-import { glossaryAndOtherPaths, isExemptPath, readGlossaryFromRef } from './lib/glossary.mjs';
+import { generalWordsPath, glossaryAndOtherPaths, isExemptPath, readGlossaryFromRef } from './lib/glossary.mjs';
 
 export async function loadGlossary(root, { fetch = 'none', glossaryRef = null, fetchTimeoutMilliseconds } = {}) {
   if (glossaryRef !== null) {
@@ -184,7 +184,7 @@ async function main(args) {
     return 2;
   }
   if (loaded.glossary === null) {
-    console.log(`glossary/vocabulary.txt is absent on ${loaded.ref}; the glossary check skips every check.`);
+    console.log(`${generalWordsPath} is absent on ${loaded.ref}; the glossary check skips every check.`);
     return 0;
   }
   let result;
@@ -205,7 +205,7 @@ async function main(args) {
   }
   let failed = false;
   if (result.findings.length > 0) {
-    console.log(formatFindings(result.findings));
+    console.log(formatFindings(result.findings, loaded.glossary));
     failed = true;
   }
   const mixed = mode === '--staged' || mode === '--range' ? glossaryAndOtherPaths(result.paths) : null;

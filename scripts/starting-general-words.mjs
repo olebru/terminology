@@ -3,23 +3,24 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { declaredNames, programmingLanguageOf } from './lib/declared-names.mjs';
 import { defaultBranch, git, readObjects, repositoryRoot } from './lib/default-branch.mjs';
-import { isExemptPath, readGlossaryFromFolder, vocabularyPath } from './lib/glossary.mjs';
-import { lineAt, lineStarts, splitIntoWords, termWords } from './lib/words.mjs';
+import { generalWordsPath, isExemptPath, readGlossaryFromFolder } from './lib/glossary.mjs';
+import { lineAt, lineStarts, regularPlural, splitIntoWords, termWords } from './lib/words.mjs';
 
-function singleWordRejectedTerms(glossary) {
+function oneWordTerms(glossary) {
   const words = new Set();
   for (const concept of glossary.concepts) {
     for (const term of concept.terms ?? []) {
       const parts = termWords(String(term.term));
-      if ((term.status === 'rejected' || term.status === 'retired') && parts.length === 1) {
+      if (parts.length === 1) {
         words.add(parts[0]);
+        words.add(regularPlural(parts[0]));
       }
     }
   }
   return words;
 }
 
-export function startingVocabulary(root, commit, glossary) {
+export function startingGeneralWords(root, commit, glossary) {
   const entries = git(root, ['ls-tree', '-r', '-z', commit])
     .split('\0')
     .filter(entry => entry.length > 0)
@@ -33,7 +34,7 @@ export function startingVocabulary(root, commit, glossary) {
     .map(entry => ({ ...entry, language: programmingLanguageOf(entry.filePath, glossary.configuration) }))
     .filter(entry => entry.language !== null);
   const texts = readObjects(root, entries.map(entry => entry.objectId));
-  const rejectedWords = singleWordRejectedTerms(glossary);
+  const terms = oneWordTerms(glossary);
   const words = new Map();
   for (const entry of entries) {
     const text = texts.get(entry.objectId);
@@ -43,7 +44,7 @@ export function startingVocabulary(root, commit, glossary) {
     const starts = lineStarts(text);
     for (const declared of declaredNames(text, entry.filePath, entry.language)) {
       for (const word of splitIntoWords(declared.name)) {
-        if (rejectedWords.has(word)) {
+        if (terms.has(word)) {
           continue;
         }
         const existing = words.get(word);
@@ -66,10 +67,10 @@ export function reviewTable(words) {
   return rows.map(row => row[0].padEnd(wordWidth) + '  ' + row[1].padStart(countWidth) + '  ' + row[2]).join('\n');
 }
 
-export function writeVocabulary(root, words) {
-  const vocabularyFile = path.join(root, vocabularyPath);
-  mkdirSync(path.dirname(vocabularyFile), { recursive: true });
-  writeFileSync(vocabularyFile, words.map(entry => entry.word).join('\n') + (words.length > 0 ? '\n' : ''));
+export function writeGeneralWords(root, words) {
+  const file = path.join(root, generalWordsPath);
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(file, words.map(entry => entry.word).join('\n') + (words.length > 0 ? '\n' : ''));
 }
 
 export function commitArgument(args, root) {
@@ -84,19 +85,19 @@ export function commitArgument(args, root) {
 async function main(args) {
   const root = repositoryRoot(process.cwd());
   if (root === null) {
-    console.error('starting-vocabulary.mjs runs inside a git repository.');
+    console.error('starting-general-words.mjs runs inside a git repository.');
     return 2;
   }
   const commit = commitArgument(args, root);
   if (commit === null) {
-    console.error('usage: starting-vocabulary.mjs [--commit <commit>]; without --commit the default branch of origin must resolve.');
+    console.error('usage: starting-general-words.mjs [--commit <commit>]; without --commit the default branch of origin must resolve.');
     return 2;
   }
   const glossary = await readGlossaryFromFolder(root);
-  const words = startingVocabulary(root, commit, glossary);
-  writeVocabulary(root, words);
+  const words = startingGeneralWords(root, commit, glossary);
+  writeGeneralWords(root, words);
   console.log(reviewTable(words));
-  console.log(`wrote ${vocabularyPath}: ${words.length} words from ${commit}`);
+  console.log(`wrote ${generalWordsPath}: ${words.length} words from ${commit}`);
   return 0;
 }
 

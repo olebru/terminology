@@ -64,7 +64,7 @@ test('the check step checks the commits of a pull request against the default br
 test('the check step falls back to the merge base with the default branch for a new branch', t => {
   const project = projectWithScripts({ 'src/check.js': 'const glossaryText = 1;\n' });
   t.after(project.remove);
-  writeProjectFile(project.root, 'glossary/vocabulary.txt', 'glossary\n');
+  writeProjectFile(project.root, 'glossary/general-words.txt', 'glossary\n');
   writeProjectFile(project.root, 'src/check.js', 'const glossaryText = 2;\n');
   runGit(project.root, ['commit', '--quiet', '--all', '-m', 'Mix the glossary with code']);
   const result = runStep(checkStep, project, { EVENT_NAME: 'push', PULL_REQUEST_BASE: '', PUSH_BEFORE: '0'.repeat(40), DEFAULT_BRANCH: 'main' });

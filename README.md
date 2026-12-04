@@ -2,7 +2,7 @@
 
 A Claude Code plugin and a reusable GitHub Actions workflow that make naming a human decision: a qualified human architect approves every concept and every term in the glossary of a project before code uses it.
 
-A project keeps its glossary in `glossary/`: one file per concept with its definition and terms, the contexts, the vocabulary of approved words and the glossary check configuration. The format is in [starting-glossary/README.md](starting-glossary/README.md). This repository is itself a project; its own glossary is in [glossary/](glossary/).
+A project keeps its glossary in `glossary/`: one file per concept with its definition and terms, the contexts, the general words and the glossary check configuration. The format is in [starting-glossary/README.md](starting-glossary/README.md). This repository is itself a project; its own glossary is in [glossary/](glossary/).
 
 ## What the plugin provides
 
@@ -12,14 +12,14 @@ A project keeps its glossary in `glossary/`: one file per concept with its defin
 | session start hook | `scripts/session-start-hook.mjs` | Starts a fetch of the default branch in the background when a session starts or resumes. |
 | edit hook | `scripts/edit-hook.mjs` | Runs the glossary check on an Edit or Write tool call and denies it on a finding. Fetches the default branch at most once per fetch interval of five minutes. |
 | commit hook | `scripts/commit-hook.mjs` | Runs the glossary check on the staged files of a `git commit` and denies it on a finding, on `-a` or `--all`, on a commit that mixes `glossary/` with other files, and on a staged Contextive file that differs from the generated one. |
-| glossary check | `scripts/glossary-check.mjs` | Reads the glossary and the vocabulary from the default branch of the project's remote and reports each new declared name with a word outside the vocabulary and each new rejected word. Modes: `--edit`, `--staged`, `--range <base>..<head>` and `--all`. |
+| glossary check | `scripts/glossary-check.mjs` | Reads the glossary and the general words from the default branch of the project's remote and reports, in each new declared name, a word outside the vocabulary, a word outside its contexts and an ambiguous word, and each new rejected word. Modes: `--edit`, `--staged`, `--range <base>..<head>` and `--all`. |
 | glossary check workflow | `.github/workflows/glossary-check.yml` | The reusable workflow that the CI of a project calls. |
 | Contextive file | `scripts/contextive-file.mjs` | Generates `contextive.glossary.yml` from the glossary for editor hovers. |
-| starting vocabulary | `scripts/starting-vocabulary.mjs` | Builds `glossary/vocabulary.txt` from the declared names of the default branch and prints a review table. |
-| adoption | `scripts/adopt.mjs` | Copies the starting glossary into `glossary/`, adds the context `terminology`, builds the starting vocabulary and generates the Contextive file. |
+| starting general words | `scripts/starting-general-words.mjs` | Builds `glossary/general-words.txt` from the declared names of the default branch, without the words that are terms in the glossary, and prints a review table. |
+| adoption | `scripts/adopt.mjs` | Copies the starting glossary into `glossary/`, adds the context `terminology`, builds the starting general words and generates the Contextive file. |
 | starting glossary | `starting-glossary/` | The format README, the context `terminology`, the glossary check configuration and the concepts of the naming process with the status `proposed`. |
 
-The hooks read the glossary from `origin/<default branch>` and skip every check while `glossary/vocabulary.txt` is absent there. They need Node and Claude Code 2.1.295 or later.
+The hooks read the glossary from `origin/<default branch>` and skip every check while `glossary/general-words.txt` is absent there. They need Node and Claude Code 2.1.295 or later.
 
 ## Adoption
 
@@ -41,7 +41,7 @@ The hooks read the glossary from `origin/<default branch>` and skip every check 
    node ../terminology/scripts/adopt.mjs
    ```
 
-   Adoption keeps every existing file and reports each clash. Review the starting vocabulary table it prints: every word in `glossary/vocabulary.txt` becomes an approved word.
+   Adoption keeps every existing file and reports each clash. Review the starting general words table it prints: every word in `glossary/general-words.txt` becomes a general word, which a new declared name may contain without naming a concept. The words of the glossary's terms count only after a qualified human architect approves their concepts.
 
 3. Start the terminologist to record the project's contexts in `glossary/contexts.yml` and its concepts as they are, with the status `as-is`.
 

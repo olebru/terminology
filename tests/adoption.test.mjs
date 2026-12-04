@@ -13,7 +13,7 @@ function projectWithoutGlossary(files) {
   return project;
 }
 
-test('starting-vocabulary.mjs writes the declared words of the default branch, sorted, without rejected words', t => {
+test('starting-general-words.mjs writes the declared words of the default branch, sorted, without the one-word terms of the glossary', t => {
   const project = createProject({
     files: {
       'src/GlossaryCheck.cs': `public class GlossaryCheck { public int ReadTerm(string conceptText) => 0; private int ${rejectedTerm('claude-agent')}; }\n`,
@@ -23,35 +23,35 @@ test('starting-vocabulary.mjs writes the declared words of the default branch, s
   });
   t.after(project.remove);
   writeProjectFile(project.root, 'src/Unpushed.cs', 'public class UnpushedName { }\n');
-  const result = runScript('starting-vocabulary.mjs', { cwd: project.root });
+  const result = runScript('starting-general-words.mjs', { cwd: project.root });
   assert.equal(result.status, 0, result.stderr);
-  const vocabulary = readFileSync(path.join(project.root, 'glossary/vocabulary.txt'), 'utf8').trim().split('\n');
-  assert.deepEqual(vocabulary, ['check', 'concept', 'glossary', 'read', 'term', 'text']);
+  const generalWords = readFileSync(path.join(project.root, 'glossary/general-words.txt'), 'utf8').trim().split('\n');
+  assert.deepEqual(generalWords, ['check', 'read', 'text']);
   assert.match(result.stdout, /^word\s+count\s+first path:line$/m);
-  assert.match(result.stdout, /^glossary\s+2\s+src\/GlossaryCheck\.cs:1$/m);
-  assert.match(result.stdout, /wrote glossary\/vocabulary\.txt: 6 words from refs\/remotes\/origin\/main/);
+  assert.match(result.stdout, /^check\s+2\s+src\/GlossaryCheck\.cs:1$/m);
+  assert.match(result.stdout, /wrote glossary\/general-words\.txt: 3 words from refs\/remotes\/origin\/main/);
 });
 
-test('starting-vocabulary.mjs reads another commit with --commit', t => {
+test('starting-general-words.mjs reads another commit with --commit', t => {
   const project = createProject({ files: { 'src/check.js': 'const glossaryText = 1;\n' } });
   t.after(project.remove);
   writeProjectFile(project.root, 'src/check.js', 'const conceptWord = 1;\n');
   runGit(project.root, ['commit', '--quiet', '--all', '-m', 'Rename']);
-  const result = runScript('starting-vocabulary.mjs', { cwd: project.root, args: ['--commit', 'HEAD'] });
+  const result = runScript('starting-general-words.mjs', { cwd: project.root, args: ['--commit', 'HEAD'] });
   assert.equal(result.status, 0, result.stderr);
-  const vocabulary = readFileSync(path.join(project.root, 'glossary/vocabulary.txt'), 'utf8').trim().split('\n');
-  assert.deepEqual(vocabulary, ['check', 'concept', 'word']);
+  const generalWords = readFileSync(path.join(project.root, 'glossary/general-words.txt'), 'utf8').trim().split('\n');
+  assert.deepEqual(generalWords, ['check']);
 });
 
-test('adopt.mjs copies the starting glossary, builds the starting vocabulary and writes the Contextive file', t => {
+test('adopt.mjs copies the starting glossary, builds the starting general words and writes the Contextive file', t => {
   const project = projectWithoutGlossary({ 'src/check.js': 'const glossaryText = 1;\n' });
   t.after(project.remove);
   const result = runScript('adopt.mjs', { cwd: project.root });
   assert.equal(result.status, 0, result.stderr);
-  for (const filePath of ['glossary/README.md', 'glossary/contexts.yml', 'glossary/glossary-check.yml', 'glossary/concepts/glossary.yml', 'glossary/vocabulary.txt', 'contextive.glossary.yml']) {
+  for (const filePath of ['glossary/README.md', 'glossary/contexts.yml', 'glossary/glossary-check.yml', 'glossary/concepts/glossary.yml', 'glossary/general-words.txt', 'contextive.glossary.yml']) {
     assert.ok(existsSync(path.join(project.root, filePath)), filePath);
   }
-  assert.equal(readFileSync(path.join(project.root, 'glossary/vocabulary.txt'), 'utf8'), 'check\nglossary\ntext\n');
+  assert.equal(readFileSync(path.join(project.root, 'glossary/general-words.txt'), 'utf8'), 'check\ntext\n');
   assert.doesNotMatch(result.stdout, /clash/);
 });
 
@@ -71,10 +71,10 @@ test('adopt.mjs keeps existing files, reports each clash and adds the context te
   assert.deepEqual(contexts[1].paths, ['glossary/**', '.claude/**']);
 });
 
-test('adopt.mjs keeps an existing vocabulary', t => {
+test('adopt.mjs keeps existing general words', t => {
   const project = createProject({ files: { 'src/check.js': 'const glossaryText = 1;\n' } });
   t.after(project.remove);
   const result = runScript('adopt.mjs', { cwd: project.root });
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /clash: glossary\/vocabulary\.txt exists; adoption kept it and built no starting vocabulary/);
+  assert.match(result.stdout, /clash: glossary\/general-words\.txt exists; adoption kept it and built no starting general words/);
 });

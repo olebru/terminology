@@ -24,6 +24,16 @@ export function splitIntoWords(declaredName) {
   return words;
 }
 
+export function regularPlural(word) {
+  if (/(?:s|x|z|ch|sh)$/u.test(word)) {
+    return word + 'es';
+  }
+  if (/[b-df-hj-np-tv-z]y$/u.test(word)) {
+    return word.slice(0, -1) + 'ies';
+  }
+  return word + 's';
+}
+
 export function termWords(term) {
   return (splitCase(term).match(letterOrDigitRun) ?? []).map(word => word.toLowerCase());
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { lineAt, lineStarts, splitIntoWords, termWords, textWords } from '../scripts/lib/words.mjs';
+import { lineAt, lineStarts, regularPlural, splitIntoWords, termWords, textWords } from '../scripts/lib/words.mjs';
 
 test('splitIntoWords splits at case changes and separators and lowercases', () => {
   assert.deepEqual(splitIntoWords('GlossaryCheckWorkflow'), ['glossary', 'check', 'workflow']);
@@ -33,4 +33,11 @@ test('lineAt maps an offset to its line', () => {
   assert.equal(lineAt(starts, 0), 1);
   assert.equal(lineAt(starts, 4), 2);
   assert.equal(lineAt(starts, 12), 3);
+});
+
+test('regularPlural adds es after s, x, z, ch or sh, ies in place of a y after a consonant, and s otherwise', () => {
+  assert.deepEqual(
+    ['alias', 'box', 'quiz', 'branch', 'hash', 'entry', 'key', 'finding'].map(regularPlural),
+    ['aliases', 'boxes', 'quizes', 'branches', 'hashes', 'entries', 'keys', 'findings'],
+  );
 });

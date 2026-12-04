@@ -3,14 +3,18 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import {
+  conceptsByTerm,
+  contextsCoveringPath,
+  countedTerms,
   glossaryAndOtherPaths,
   globToRegularExpression,
+  implementingConcepts,
   isExemptPath,
   readGlossaryFromFolder,
   readGlossaryFromIndex,
   readGlossaryFromRef,
 } from '../scripts/lib/glossary.mjs';
-import { createProject, runGit, terminologyRoot, testVocabulary } from './project.mjs';
+import { createProject, runGit, terminologyRoot, testGeneralWords } from './project.mjs';
 
 test('globToRegularExpression matches path globs', () => {
   assert.ok(globToRegularExpression('**/Migrations/**').test('src/Data/Migrations/0001.cs'));
@@ -24,7 +28,7 @@ test('globToRegularExpression matches path globs', () => {
 
 test('isExemptPath covers the always exempt paths and the configured ones', () => {
   const configuration = { exemptPaths: ['**/Migrations/**'] };
-  assert.ok(isExemptPath('glossary/vocabulary.txt', configuration));
+  assert.ok(isExemptPath('glossary/general-words.txt', configuration));
   assert.ok(isExemptPath('contextive.glossary.yml', configuration));
   assert.ok(isExemptPath('.terminology/scripts/adopt.mjs', configuration));
   assert.ok(isExemptPath('vendor/yaml/dist/index.js', configuration));
@@ -37,8 +41,8 @@ test('isExemptPath covers the always exempt paths and the configured ones', () =
 test('glossaryAndOtherPaths counts the Contextive file as a glossary file', () => {
   assert.equal(glossaryAndOtherPaths(['glossary/concepts/term.yml', 'contextive.glossary.yml']), null);
   assert.equal(glossaryAndOtherPaths(['src/check.js']), null);
-  assert.deepEqual(glossaryAndOtherPaths(['glossary/vocabulary.txt', 'src/check.js']), {
-    glossaryPaths: ['glossary/vocabulary.txt'],
+  assert.deepEqual(glossaryAndOtherPaths(['glossary/general-words.txt', 'src/check.js']), {
+    glossaryPaths: ['glossary/general-words.txt'],
     otherPaths: ['src/check.js'],
   });
 });
@@ -48,7 +52,7 @@ test('readGlossaryFromRef reads the glossary from the default branch and stores 
   t.after(project.remove);
   const first = await readGlossaryFromRef(project.root, 'refs/remotes/origin/main', project.dataFolder);
   assert.equal(first.readable, true);
-  assert.deepEqual(first.glossary.vocabulary, testVocabulary);
+  assert.deepEqual(first.glossary.generalWords, testGeneralWords);
   assert.equal(first.glossary.contexts[0].id, 'terminology');
   assert.ok(first.glossary.concepts.some(concept => concept.id === 'glossary'));
   assert.deepEqual(first.glossary.configuration.exemptPaths, ['**/Migrations/**']);
@@ -56,14 +60,14 @@ test('readGlossaryFromRef reads the glossary from the default branch and stores 
   const [cacheFile] = readdirSync(cacheFolder);
   assert.equal(cacheFile, first.glossary.treeId + '.json');
   const cached = JSON.parse(readFileSync(path.join(cacheFolder, cacheFile), 'utf8'));
-  cached.vocabulary = ['cache'];
+  cached.generalWords = ['cache'];
   writeFileSync(path.join(cacheFolder, cacheFile), JSON.stringify(cached));
   const second = await readGlossaryFromRef(project.root, 'refs/remotes/origin/main', project.dataFolder);
-  assert.deepEqual(second.glossary.vocabulary, ['cache']);
+  assert.deepEqual(second.glossary.generalWords, ['cache']);
 });
 
-test('readGlossaryFromRef returns no glossary when the vocabulary is absent', async t => {
-  const project = createProject({ vocabulary: null });
+test('readGlossaryFromRef returns no glossary when the general words are absent', async t => {
+  const project = createProject({ generalWords: null });
   t.after(project.remove);
   const result = await readGlossaryFromRef(project.root, 'refs/remotes/origin/main', project.dataFolder);
   assert.deepEqual(result, { readable: true, glossary: null });
@@ -79,15 +83,87 @@ test('readGlossaryFromRef reports an unreadable ref', async t => {
 test('readGlossaryFromIndex reads the staged glossary', async t => {
   const project = createProject();
   t.after(project.remove);
-  writeFileSync(path.join(project.root, 'glossary/vocabulary.txt'), 'glossary\n');
-  runGit(project.root, ['add', 'glossary/vocabulary.txt']);
+  writeFileSync(path.join(project.root, 'glossary/general-words.txt'), 'glossary\n');
+  runGit(project.root, ['add', 'glossary/general-words.txt']);
   const glossary = await readGlossaryFromIndex(project.root);
-  assert.deepEqual(glossary.vocabulary, ['glossary']);
+  assert.deepEqual(glossary.generalWords, ['glossary']);
 });
 
 test('readGlossaryFromFolder reads the glossary of terminology itself', async () => {
   const glossary = await readGlossaryFromFolder(terminologyRoot);
   assert.ok(glossary.concepts.length >= 30);
-  assert.ok(glossary.concepts.every(concept => concept.status === 'approved'));
+  assert.ok(glossary.concepts.every(concept => ['approved', 'retired'].includes(concept.status)));
   assert.deepEqual(glossary.configuration.qualifiedHumanArchitects, ['olebru']);
+});
+
+const glossaryWithContexts = {
+  contexts: [
+    { id: 'terminology', description: '', paths: ['scripts/**', 'tests/**'] },
+    { id: 'web', description: '', paths: ['web/**', 'scripts/web/**'] },
+  ],
+  concepts: [
+    {
+      id: 'glossary-check',
+      status: 'approved',
+      contexts: ['terminology'],
+      terms: [
+        { term: 'glossary check', status: 'preferred' },
+        { term: 'name check', status: 'admitted', use: 'code' },
+        { term: 'naming check', status: 'admitted' },
+        { term: 'check run', status: 'admitted', use: 'docs' },
+        { term: 'lint', status: 'rejected' },
+      ],
+      'implemented-by': { code: ['GlossaryCheck.run'], files: ['scripts/glossary-check.mjs'] },
+    },
+    {
+      id: 'entry',
+      status: 'approved',
+      contexts: ['web'],
+      terms: [{ term: 'entry', status: 'preferred' }],
+      'implemented-by': { 'ui-text': { web: ['Entry list'] } },
+    },
+    { id: 'box', status: 'approved', contexts: ['web'], terms: [{ term: 'box', status: 'preferred' }] },
+    { id: 'plan', status: 'proposed', contexts: ['terminology'], terms: [{ term: 'plan', status: 'preferred' }] },
+    { id: 'queue', status: 'as-is', contexts: ['terminology'], terms: [{ term: 'queue', status: 'preferred' }] },
+  ],
+};
+
+test('contextsCoveringPath returns the ids of the contexts whose paths match', () => {
+  assert.deepEqual(contextsCoveringPath(glossaryWithContexts, 'scripts/web/check.js'), ['terminology', 'web']);
+  assert.deepEqual(contextsCoveringPath(glossaryWithContexts, 'web/index.js'), ['web']);
+  assert.deepEqual(contextsCoveringPath(glossaryWithContexts, 'docs/index.md'), []);
+});
+
+test('countedTerms returns the preferred terms and the admitted terms without use or with use code of approved concepts', () => {
+  assert.deepEqual(
+    countedTerms(glossaryWithContexts).map(entry => [entry.concept.id, entry.term.term, entry.words]),
+    [
+      ['glossary-check', 'glossary check', ['glossary', 'check']],
+      ['glossary-check', 'name check', ['name', 'check']],
+      ['glossary-check', 'naming check', ['naming', 'check']],
+      ['entry', 'entry', ['entry']],
+      ['box', 'box', ['box']],
+    ],
+  );
+});
+
+test('conceptsByTerm maps each counted term and the regular plural of its last word to concept ids', () => {
+  const terms = conceptsByTerm(glossaryWithContexts);
+  assert.deepEqual(terms.get('glossary check'), ['glossary-check']);
+  assert.deepEqual(terms.get('glossary checks'), ['glossary-check']);
+  assert.deepEqual(terms.get('entries'), ['entry']);
+  assert.deepEqual(terms.get('boxes'), ['box']);
+  assert.equal(terms.has('check run'), false);
+  assert.equal(terms.has('plan'), false);
+  assert.equal(terms.has('queue'), false);
+  assert.equal(terms.has('lint'), false);
+});
+
+test('implementingConcepts matches an entry of any kind and both parts of Type.Member', () => {
+  assert.deepEqual(implementingConcepts(glossaryWithContexts, 'GlossaryCheck'), ['glossary-check']);
+  assert.deepEqual(implementingConcepts(glossaryWithContexts, 'run'), ['glossary-check']);
+  assert.deepEqual(implementingConcepts(glossaryWithContexts, 'GlossaryCheck.run'), ['glossary-check']);
+  assert.deepEqual(implementingConcepts(glossaryWithContexts, 'scripts/glossary-check.mjs'), ['glossary-check']);
+  assert.deepEqual(implementingConcepts(glossaryWithContexts, 'Entry list'), ['entry']);
+  assert.deepEqual(implementingConcepts(glossaryWithContexts, 'Check'), []);
 });

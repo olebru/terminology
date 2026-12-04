@@ -155,7 +155,7 @@ export async function commitFindings(root, args, glossary) {
   if (stagedFindings.length > 0) {
     findings.push(
       'The glossary check reports these findings in the staged files:\n' +
-        formatFindings(stagedFindings, findingLimit) +
+        formatFindings(stagedFindings, glossary, findingLimit) +
         '\nUse the approved terms from the glossary, or start the terminologist with these findings: it writes a term proposal, and a qualified human architect approves it before code uses the word.',
     );
   }
