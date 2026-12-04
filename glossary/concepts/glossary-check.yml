@@ -6,7 +6,8 @@ definition: >-
   The script that reads the glossary and the general words from the default branch of the project's
   remote and reports four rules: in a new declared name, a word outside the vocabulary, a word
   outside its contexts and an ambiguous word; in the changed text, a rejected word. The edit hook,
-  the commit hook and the glossary check workflow run it.
+  the commit hook and the glossary check workflow run it. It exits 1 on a finding, and 0 in advisory
+  mode.
 terms:
   - { term: glossary check, status: preferred }
 implemented-by:

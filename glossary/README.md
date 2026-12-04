@@ -9,7 +9,7 @@ The glossary contains every concept of the project and the terms that name it. A
 | `glossary/contexts.yml` | The contexts: the parts of the repository that share one language, with their paths |
 | `glossary/concepts/<id>.yml` | One concept per file; the file name is the concept id |
 | `glossary/general-words.txt` | The general words: the words a declared name may contain without naming a concept, in lowercase, one per line, sorted, and nothing else |
-| `glossary/glossary-check.yml` | The glossary check configuration: `exempt-paths`, `programming-languages` and `qualified-human-architects` |
+| `glossary/glossary-check.yml` | The glossary check configuration: `exempt-paths`, `programming-languages`, `qualified-human-architects` and `advisory-mode` |
 | `contextive.glossary.yml` | The Contextive file for editor hovers, generated from the glossary |
 
 ## Concept file

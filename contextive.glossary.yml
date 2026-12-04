@@ -20,6 +20,12 @@ contexts:
           "Concept:": adoption
           "Status:": approved
           "Implemented by:": "files: scripts/adopt.mjs"
+      - name: advisory mode
+        definition: "The setting advisory-mode: true in the glossary check configuration, for a project that bootstraps its glossary. The edit hook allows an edit with glossary findings and returns them as additional context; the commit hook allows a commit with glossary findings or with -a or --all and returns them as additional context; the glossary check prints its glossary findings and exits 0. The commit hook still denies a commit that mixes files under glossary/ with other files and a staged Contextive file that differs from the generated one, and the glossary check still exits 1 on a change that mixes them. Without the key, or with false, the hooks deny and the glossary check exits 1 on any glossary finding. Adoption writes advisory-mode: true."
+        meta:
+          "Concept:": advisory-mode
+          "Status:": approved
+          "Implemented by:": "settings: advisory-mode; code: advisoryMode, advisoryModeReason, advisoryModeFindings, advisoryModeText; files: glossary/glossary-check.yml, starting-glossary/glossary-check.yml"
       - name: Claude Code agent
         definition: "A Claude Code subagent: a Markdown file in .claude/agents of the project, or one a plugin provides, with a name, a description and optionally the tools it may use. It edits files only when its file grants editing tools. An agent is a program, not a person: text refers to it as it, never as he or she, and states what it reads, writes and returns."
         aliases:
@@ -38,7 +44,7 @@ contexts:
           "Not:": A git hook.
           "Implemented by:": "files: hooks/hooks.json"
       - name: commit hook
-        definition: The Claude Code hook that runs before a Bash tool call that runs git commit, with a timeout of 60 seconds; Claude Code blocks the command when the hook fails. It fetches the default branch on every run, and when the fetch fails it reads the last fetched default branch and returns a system message. It runs the glossary check on the staged files against HEAD and denies the commit on any finding, listing the first 25; on -a or --all; on a commit that mixes files under glossary/ with other files, where the Contextive file counts as a glossary file; and on a staged Contextive file that differs from the generated one. It skips every check when glossary/general-words.txt is absent on the default branch.
+        definition: The Claude Code hook that runs before a Bash tool call that runs git commit, with a timeout of 60 seconds; Claude Code blocks the command when the hook fails. It fetches the default branch on every run, and when the fetch fails it reads the last fetched default branch and returns a system message. It runs the glossary check on the staged files against HEAD and denies the commit on any finding, listing the first 25; on -a or --all; on a commit that mixes files under glossary/ with other files, where the Contextive file counts as a glossary file; and on a staged Contextive file that differs from the generated one. It skips every check when glossary/general-words.txt is absent on the default branch. In advisory mode it allows a commit with findings or with -a or --all and returns them as additional context; the other two denials stay.
         meta:
           "Concept:": commit-hook
           "Status:": approved
@@ -88,7 +94,7 @@ contexts:
           "Status:": approved
           "Implemented by:": "files: scripts/lib/default-branch.mjs"
       - name: edit hook
-        definition: The Claude Code hook that runs before an Edit or Write tool call, with a timeout of 10 seconds. It reads the tool input (file_path, content, old_string, new_string, replace_all), applies the edit in memory and runs the glossary check on the text before and after the edit. It returns the permission decision deny when a declared name that is new in the text after the edit has a word outside the vocabulary, a word outside its contexts or an ambiguous word, or when the edit adds an occurrence of a rejected word; the reason lists path:line, the word and the concepts of each finding and names the terminologist as the agent that writes the term proposal. It fetches the default branch at most once per fetch interval. When the glossary cannot be read, it allows the edit and returns a system message; when the script crashes, the edit goes through. It skips every check when glossary/general-words.txt is absent on the default branch.
+        definition: The Claude Code hook that runs before an Edit or Write tool call, with a timeout of 10 seconds. It reads the tool input (file_path, content, old_string, new_string, replace_all), applies the edit in memory and runs the glossary check on the text before and after the edit. It returns the permission decision deny when a declared name that is new in the text after the edit has a word outside the vocabulary, a word outside its contexts or an ambiguous word, or when the edit adds an occurrence of a rejected word; the reason lists path:line, the word and the concepts of each finding and names the terminologist as the agent that writes the term proposal. It fetches the default branch at most once per fetch interval. When the glossary cannot be read, it allows the edit and returns a system message; when the script crashes, the edit goes through. It skips every check when glossary/general-words.txt is absent on the default branch. In advisory mode it allows an edit with findings and returns the same text as additional context.
         meta:
           "Concept:": edit-hook
           "Status:": approved
@@ -145,17 +151,17 @@ contexts:
           "Status:": approved
           "Implemented by:": "files: scripts/lib/glossary.mjs"
       - name: glossary check
-        definition: "The script that reads the glossary and the general words from the default branch of the project's remote and reports four rules: in a new declared name, a word outside the vocabulary, a word outside its contexts and an ambiguous word; in the changed text, a rejected word. The edit hook, the commit hook and the glossary check workflow run it."
+        definition: "The script that reads the glossary and the general words from the default branch of the project's remote and reports four rules: in a new declared name, a word outside the vocabulary, a word outside its contexts and an ambiguous word; in the changed text, a rejected word. The edit hook, the commit hook and the glossary check workflow run it. It exits 1 on a finding, and 0 in advisory mode."
         meta:
           "Concept:": glossary-check
           "Status:": approved
           "Implemented by:": "files: scripts/glossary-check.mjs"
       - name: glossary check configuration
-        definition: "The file glossary/glossary-check.yml with the keys exempt-paths, programming-languages and qualified-human-architects: the exempt paths as globs, the globs that each programming language id adds to the built-in extension map, and the GitHub logins of the qualified human architects. Adoption writes it, and the glossary check reads it from the default branch."
+        definition: "The file glossary/glossary-check.yml with the keys exempt-paths, programming-languages, qualified-human-architects and advisory-mode: the exempt paths as globs, the globs that each programming language id adds to the built-in extension map, the GitHub logins of the qualified human architects, and true for advisory mode. Adoption writes it with advisory-mode: true, and the glossary check reads it from the default branch."
         meta:
           "Concept:": glossary-check-configuration
           "Status:": approved
-          "Implemented by:": "settings: exempt-paths, programming-languages, qualified-human-architects; files: glossary/glossary-check.yml, starting-glossary/glossary-check.yml"
+          "Implemented by:": "settings: exempt-paths, programming-languages, qualified-human-architects, advisory-mode; files: glossary/glossary-check.yml, starting-glossary/glossary-check.yml"
       - name: glossary check workflow
         definition: The reusable GitHub Actions workflow .github/workflows/glossary-check.yml of the repository terminology, which the CI of a project calls as olebru/terminology/.github/workflows/glossary-check.yml@vX.Y.Z with the input runs-on. It checks out the project with its full history and the scripts of the plugin into .terminology, and runs the glossary check against the default branch on the commits from the merge base of a pull request or from the commit before a push. It fails on a finding, on a change that touches glossary/ and changes any file other than files under glossary/ and the Contextive file, and on a committed Contextive file that differs from the generated one.
         meta:
