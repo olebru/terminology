@@ -8,7 +8,7 @@ The glossary contains every concept of the project and the terms that name it. A
 | --- | --- |
 | `glossary/contexts.yml` | The contexts: the parts of the repository that share one language, with their paths |
 | `glossary/concepts/<id>.yml` | One concept per file; the file name is the concept id |
-| `glossary/vocabulary.txt` | The vocabulary: the approved words that names declared in the project may contain, one word per line |
+| `glossary/general-words.txt` | The general words: the words a declared name may contain without naming a concept, in lowercase, one per line, sorted, and nothing else |
 | `glossary/glossary-check.yml` | The glossary check configuration: `exempt-paths`, `programming-languages` and `qualified-human-architects` |
 | `contextive.glossary.yml` | The Contextive file for editor hovers, generated from the glossary |
 
@@ -22,8 +22,13 @@ definition: >-
   A thing with its own meaning in the project, recorded as one file glossary/concepts/<id>.yml whose
   name is its id. The file holds its status, contexts, definition, optionally what it is not, its
   kind-of or part-of relation, its states, its terms, the names that implement it and open
-  questions. The terminologist writes it; a qualified human architect approves it through a glossary
-  PR. A retired concept keeps its file so that its terms stay rejected.
+  questions. The names in implemented-by also settle an ambiguous word: when a counted term in a new
+  declared name names more than one concept whose contexts cover the file, the glossary check
+  reports an ambiguous word unless implemented-by of exactly one of them lists the declared name. A
+  declared name matches an entry of the kind code as written, and a code entry Type.Member also by
+  Type and by Member; an entry of the kind files by its file name without extension; and an entry
+  of any other kind as written. The terminologist writes the file; a qualified human architect approves it through a glossary PR.
+  A retired concept keeps its file so that its terms stay rejected.
 part-of: glossary
 states:
   - { state: as-is, definition: "Recorded from the repository as it is. No qualified human architect has approved it yet." }
@@ -48,8 +53,8 @@ implemented-by:
 | `kind-of` | no | The id of the concept that this concept is a kind of. |
 | `part-of` | no | The id of the concept that this concept is a part of. |
 | `states` | no | For a concept with a lifecycle: a list of `{ state, definition }`. |
-| `terms` | yes | The words that name the concept, see below. Exactly one term has the status `preferred`. |
-| `implemented-by` | no | The names in the repository that implement the concept, by kind: `code` (types and members as `Type` or `Type.Member`), `routes`, `json`, `database`, `settings`, `files`, `css`, `ui-text` (a map from a part of the project to texts). |
+| `terms` | yes | The words that name the concept, see below. Exactly one term has the status `preferred`, except in a retired concept, whose terms are all `rejected` or `retired`. |
+| `implemented-by` | no | The names in the repository that implement the concept, by kind: `code` (types and members as `Type` or `Type.Member`), `routes`, `json`, `database`, `settings`, `files`, `css`, `ui-text` (a map from a part of the project to texts). The names add no words to the vocabulary; they settle an ambiguous word. A declared name matches a `code` entry as written, and a `code` entry `Type.Member` also by `Type` and by `Member`; a `files` entry by its file name without extension; and an entry of any other kind as written. |
 | `questions` | no | Open ambiguities: a list of `{ question, evidence }`, with `evidence` as quoted `path:line` entries. |
 
 ### Concept status

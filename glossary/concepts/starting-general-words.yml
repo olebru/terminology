@@ -1,0 +1,16 @@
+id: starting-general-words
+status: approved
+approved: { by: olebru, on: 2026-12-04, pr: 3 }
+contexts: [terminology]
+definition: >-
+  The first general words of a project, built once by the starting general words script of the
+  plugin, which adoption runs, from the files at the commit of the default branch outside the exempt
+  paths: the words of their declared names, each word once, without each word that is by itself a
+  term of a concept in any status or the regular plural of one, written to glossary/general-words.txt
+  sorted with one word per line. The script prints a review table with each word, its count and its
+  first path:line. A qualified human architect approves it in the first glossary PR of the project.
+terms:
+  - { term: starting general words, status: preferred }
+implemented-by:
+  code: [startingGeneralWords, writeGeneralWords, oneWordTerms]
+  files: [scripts/starting-general-words.mjs, glossary/general-words.txt]

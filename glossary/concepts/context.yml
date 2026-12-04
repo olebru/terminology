@@ -1,14 +1,18 @@
 id: context
 status: approved
-approved: { by: olebru, on: 2026-12-04, pr: null }
+approved: { by: olebru, on: 2026-12-04, pr: 3 }
 contexts: [terminology]
 definition: >-
   A part of a project whose files share one language: one entry of glossary/contexts.yml with an id,
-  a description and path globs. A concept lists the contexts it is used in. Two concepts in different
-  contexts may share a preferred term only when the contexts share no path, and the glossary check
-  reports a rejected word only within the paths of its concept's contexts. The Contextive file turns
-  each context into a Contextive context.
+  a description and path globs. A concept lists the contexts it is used in, and a term that lists
+  contexts applies in those instead of its concept's contexts. Two concepts in different contexts
+  may share a preferred term only when the contexts share no path. A counted term is allowed in a new
+  declared name only in files within the paths of the contexts where it applies; the glossary check
+  reports it elsewhere as a word outside its contexts. The glossary check reports a rejected word
+  only within the paths of its concept's contexts. The Contextive file turns each context into a
+  Contextive context.
 terms:
   - { term: context, status: preferred }
 implemented-by:
+  code: [wordOutsideItsContexts, contextsCoveringPath, conceptsByTermInContexts, conceptsInContexts]
   files: [glossary/contexts.yml, scripts/lib/glossary.mjs]

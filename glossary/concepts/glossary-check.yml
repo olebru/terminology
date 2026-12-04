@@ -1,11 +1,12 @@
 id: glossary-check
 status: approved
-approved: { by: olebru, on: 2026-12-04, pr: null }
+approved: { by: olebru, on: 2026-12-04, pr: 3 }
 contexts: [terminology]
 definition: >-
-  The script that reads the glossary and the vocabulary from the default branch of the project's
-  remote and reports a declared name with a word outside the vocabulary, and a rejected word. The
-  edit hook, the commit hook and the glossary check workflow run it.
+  The script that reads the glossary and the general words from the default branch of the project's
+  remote and reports four rules: in a new declared name, a word outside the vocabulary, a word
+  outside its contexts and an ambiguous word; in the changed text, a rejected word. The edit hook,
+  the commit hook and the glossary check workflow run it.
 terms:
   - { term: glossary check, status: preferred }
 implemented-by:

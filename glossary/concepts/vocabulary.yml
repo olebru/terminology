@@ -1,13 +1,19 @@
 id: vocabulary
 status: approved
-approved: { by: olebru, on: 2026-12-04, pr: null }
+approved: { by: olebru, on: 2026-12-04, pr: 3 }
 contexts: [terminology]
 definition: >-
-  The list of approved words that names declared in the project may contain, in
-  glossary/vocabulary.txt. The glossary check reports a declared name with a word outside the list.
+  The words a new declared name may contain, which the glossary check derives from the glossary on
+  each run: the counted terms, each mapped to the concepts it names, the regular plural of the last
+  word of each counted term, mapped to the same concepts, and the general words. A counted term is a
+  term with the status preferred, or admitted without use or with use code, of a concept with the
+  status approved. A new declared name is inside the vocabulary when its words split into counted
+  terms and general words; the glossary check reports each other word as a word outside the
+  vocabulary. Only the general words are written down, and the names in implemented-by add no words.
 not: >-
-  The glossary, which defines concepts. A word in the vocabulary has no definition of its own.
+  The glossary, which defines concepts; a general word has no definition.
 terms:
   - { term: vocabulary, status: preferred }
 implemented-by:
-  files: [glossary/vocabulary.txt, scripts/glossary-check.mjs]
+  code: [wordOutsideTheVocabulary, vocabularyFindings, conceptsByTerm, countedTerms, conceptsByTermInGlossary]
+  files: [scripts/glossary-check.mjs, scripts/lib/findings.mjs]
