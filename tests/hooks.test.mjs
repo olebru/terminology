@@ -68,6 +68,18 @@ test('the edit hook denies a new rejected word and applies an Edit in memory', t
   assert.match(result.output.hookSpecificOutput.permissionDecisionReason, /\.claude\/agents\/check\.md:1: rejected word ".+" of the concept concept-plan; use "concept plan"/);
 });
 
+test('the edit hook in advisory mode allows an edit with findings and returns them as additional context', t => {
+  const project = createProject({ advisoryMode: true });
+  t.after(project.remove);
+  const result = runHook('edit-hook.mjs', project, editInput(project, 'src/check.js', 'const glossaryFinding = 1;\n'));
+  assert.equal(result.status, 0);
+  assert.equal(result.output.hookSpecificOutput.hookEventName, 'PreToolUse');
+  assert.equal(result.output.hookSpecificOutput.permissionDecision, undefined);
+  assert.equal(result.output.hookSpecificOutput.permissionDecisionReason, undefined);
+  assert.match(result.output.hookSpecificOutput.additionalContext, /allowed this edit of src\/check\.js in advisory mode/);
+  assert.match(result.output.hookSpecificOutput.additionalContext, /src\/check\.js:1: word outside the vocabulary "finding" in the declared name glossaryFinding/);
+});
+
 test('the edit hook allows an edit without findings', t => {
   const project = createProject();
   t.after(project.remove);
@@ -182,6 +194,32 @@ test('the commit hook denies -a and --all', t => {
   t.after(project.remove);
   const result = runHook('commit-hook.mjs', project, bashInput(project, 'git commit -am "Change"'));
   assert.match(result.output.hookSpecificOutput.permissionDecisionReason, /git commit -a and --all/);
+});
+
+test('the commit hook in advisory mode allows staged findings and -a and returns them as additional context', t => {
+  const project = createProject({ advisoryMode: true });
+  t.after(project.remove);
+  writeProjectFile(project.root, 'src/check.js', 'const glossaryFinding = 1;\n');
+  runGit(project.root, ['add', 'src/check.js']);
+  const result = runHook('commit-hook.mjs', project, bashInput(project, 'git commit -am "Add the check"'));
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.output.hookSpecificOutput.permissionDecision, undefined);
+  assert.match(result.output.hookSpecificOutput.additionalContext, /allowed these findings in advisory mode/);
+  assert.match(result.output.hookSpecificOutput.additionalContext, /git commit -a and --all/);
+  assert.match(result.output.hookSpecificOutput.additionalContext, /src\/check\.js:1: word outside the vocabulary "finding"/);
+});
+
+test('the commit hook in advisory mode denies a commit that mixes glossary/ with other files and lists the advisory findings in the reason', t => {
+  const project = createProject({ advisoryMode: true });
+  t.after(project.remove);
+  writeProjectFile(project.root, 'glossary/general-words.txt', 'glossary\ntext\n');
+  writeProjectFile(project.root, 'src/check.js', 'const glossaryFinding = 1;\n');
+  runGit(project.root, ['add', '--all']);
+  const result = runHook('commit-hook.mjs', project, bashInput(project, 'git commit -m "Change"'));
+  assert.equal(result.output.hookSpecificOutput.permissionDecision, 'deny');
+  assert.match(result.output.hookSpecificOutput.permissionDecisionReason, /also changes: src\/check\.js/);
+  assert.match(result.output.hookSpecificOutput.permissionDecisionReason, /allowed these findings in advisory mode/);
+  assert.equal(result.output.hookSpecificOutput.additionalContext, undefined);
 });
 
 test('the commit hook denies a commit that mixes glossary/ with other files', t => {

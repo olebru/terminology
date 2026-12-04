@@ -203,10 +203,11 @@ async function main(args) {
   } else {
     result = checkAll(root, loaded.glossary);
   }
+  const advisoryMode = loaded.glossary.configuration.advisoryMode;
   let failed = false;
   if (result.findings.length > 0) {
     console.log(formatFindings(result.findings, loaded.glossary));
-    failed = true;
+    failed = !advisoryMode;
   }
   const mixed = mode === '--staged' || mode === '--range' ? glossaryAndOtherPaths(result.paths) : null;
   if (mixed !== null) {
@@ -216,6 +217,9 @@ async function main(args) {
     failed = true;
   }
   console.log(`glossary check against ${loaded.ref}: ${result.findings.length} findings in ${result.paths.length} files`);
+  if (advisoryMode && result.findings.length > 0) {
+    console.log('advisory mode: advisory-mode: true in glossary/glossary-check.yml, so the findings do not set exit code 1.');
+  }
   return failed ? 1 : 0;
 }
 

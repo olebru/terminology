@@ -20,6 +20,26 @@ test('--all reports every declared name with a word outside the vocabulary', t =
   assert.match(result.stdout, /^src\/glossary-check\.js:1: word outside the vocabulary "finding" in the declared name glossaryFinding$/m);
 });
 
+test('--all in advisory mode prints the findings and exits 0', t => {
+  const project = createProject({ advisoryMode: true, files: { 'src/glossary-check.js': 'const glossaryFinding = 1;\n' } });
+  t.after(project.remove);
+  const result = runScript('glossary-check.mjs', { cwd: project.root, args: ['--all'] });
+  assert.equal(result.status, 0, result.stdout);
+  assert.match(result.stdout, /^src\/glossary-check\.js:1: word outside the vocabulary "finding" in the declared name glossaryFinding$/m);
+  assert.match(result.stdout, /^advisory mode: advisory-mode: true in glossary\/glossary-check\.yml, so the findings do not set exit code 1\.$/m);
+});
+
+test('--staged in advisory mode exits 1 on a change that mixes glossary/ with other files', t => {
+  const project = createProject({ advisoryMode: true, files: { 'src/check.js': 'const glossaryText = 1;\n' } });
+  t.after(project.remove);
+  writeProjectFile(project.root, 'glossary/general-words.txt', 'glossary\ntext\nfinding\n');
+  writeProjectFile(project.root, 'src/check.js', 'const glossaryText = 2;\n');
+  runGit(project.root, ['add', '--all']);
+  const result = runScript('glossary-check.mjs', { cwd: project.root, args: ['--staged'] });
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /also changes: src\/check\.js/);
+});
+
 test('--all exits 0 when there is no finding', t => {
   const project = createProject({ files: { 'src/glossary-check.js': 'const glossaryText = 1;\n' } });
   t.after(project.remove);

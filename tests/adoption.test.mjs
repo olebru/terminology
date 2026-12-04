@@ -65,6 +65,7 @@ test('adopt.mjs copies the starting glossary, builds the starting general words 
     assert.ok(existsSync(path.join(project.root, filePath)), filePath);
   }
   assert.equal(readFileSync(path.join(project.root, 'glossary/general-words.txt'), 'utf8'), 'check\ntext\n');
+  assert.equal(parse(readFileSync(path.join(project.root, 'glossary/glossary-check.yml'), 'utf8'))['advisory-mode'], true);
   assert.doesNotMatch(result.stdout, /clash/);
 });
 

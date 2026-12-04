@@ -2,12 +2,13 @@ id: glossary-check-configuration
 status: proposed
 contexts: [terminology]
 definition: >-
-  The file glossary/glossary-check.yml with the keys exempt-paths, programming-languages and
-  qualified-human-architects: the exempt paths as globs, the globs that each programming language id
-  adds to the built-in extension map, and the GitHub logins of the qualified human architects.
-  Adoption writes it, and the glossary check reads it from the default branch.
+  The file glossary/glossary-check.yml with the keys exempt-paths, programming-languages,
+  qualified-human-architects and advisory-mode: the exempt paths as globs, the globs that each
+  programming language id adds to the built-in extension map, the GitHub logins of the qualified
+  human architects, and true for advisory mode. Adoption writes it with advisory-mode: true, and the
+  glossary check reads it from the default branch.
 terms:
   - { term: glossary check configuration, status: preferred }
 implemented-by:
-  settings: [exempt-paths, programming-languages, qualified-human-architects]
+  settings: [exempt-paths, programming-languages, qualified-human-architects, advisory-mode]
   files: [glossary/glossary-check.yml]

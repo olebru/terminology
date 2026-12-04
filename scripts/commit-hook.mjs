@@ -136,30 +136,53 @@ async function contextiveFileDiffers(root) {
 }
 
 export async function commitFindings(root, args, glossary) {
-  const findings = [];
+  const glossaryPrFindings = [];
+  const checkFindings = [];
   if (commitsAll(args)) {
-    findings.push('git commit -a and --all commit changes that the commit hook cannot check. Stage the files with git add and commit without -a or --all.');
+    checkFindings.push('git commit -a and --all commit changes that the commit hook cannot check. Stage the files with git add and commit without -a or --all.');
   }
   const { paths, findings: stagedFindings } = checkStaged(root, glossary);
   const mixed = glossaryAndOtherPaths(paths);
   if (mixed !== null) {
-    findings.push(
+    glossaryPrFindings.push(
       'A commit that changes glossary/ changes only files under glossary/ and contextive.glossary.yml, so that the glossary PR contains glossary files only. This commit also changes: ' +
         mixed.otherPaths.join(', '),
     );
   }
   if (paths.includes(contextiveFilePath) && (await contextiveFileDiffers(root))) {
     const script = path.join(process.env.CLAUDE_PLUGIN_ROOT ?? '<terminology>', 'scripts', 'contextive-file.mjs');
-    findings.push(`The staged ${contextiveFilePath} differs from the one generated from the staged glossary. Run node ${script}, stage ${contextiveFilePath} and commit again.`);
+    glossaryPrFindings.push(`The staged ${contextiveFilePath} differs from the one generated from the staged glossary. Run node ${script}, stage ${contextiveFilePath} and commit again.`);
   }
   if (stagedFindings.length > 0) {
-    findings.push(
+    checkFindings.push(
       'The glossary check reports these findings in the staged files:\n' +
         formatFindings(stagedFindings, glossary, findingLimit) +
         '\nUse the approved terms from the glossary, or start the terminologist with these findings: it writes a term proposal, and a qualified human architect approves it before code uses the word.',
     );
   }
-  return findings;
+  return { glossaryPrFindings, checkFindings };
+}
+
+export function hookOutput(messages, findings, advisoryModeFindings) {
+  const output = {};
+  if (messages.length > 0) {
+    output.systemMessage = messages.join('\n');
+  }
+  const advisoryModeText =
+    advisoryModeFindings.length > 0
+      ? 'The commit hook of terminology allowed these findings in advisory mode; without advisory-mode: true in glossary/glossary-check.yml it denies them:\n' +
+        advisoryModeFindings.join('\n')
+      : null;
+  if (findings.length > 0) {
+    output.hookSpecificOutput = {
+      hookEventName: 'PreToolUse',
+      permissionDecision: 'deny',
+      permissionDecisionReason: ['The commit hook of terminology denied this commit.', ...findings, ...(advisoryModeText === null ? [] : [advisoryModeText])].join('\n'),
+    };
+  } else if (advisoryModeText !== null) {
+    output.hookSpecificOutput = { hookEventName: 'PreToolUse', additionalContext: advisoryModeText };
+  }
+  return output;
 }
 
 function writeOutput(output) {
@@ -173,6 +196,7 @@ async function main() {
     return;
   }
   const findings = [];
+  const advisoryModeFindings = [];
   const messages = [];
   for (const commit of gitCommits(command, hookInput.cwd ?? process.cwd())) {
     const root = repositoryRoot(commit.folder);
@@ -190,19 +214,11 @@ async function main() {
     if (loaded.glossary === null) {
       continue;
     }
-    findings.push(...(await commitFindings(root, commit.args, loaded.glossary)));
+    const { glossaryPrFindings, checkFindings } = await commitFindings(root, commit.args, loaded.glossary);
+    findings.push(...glossaryPrFindings);
+    (loaded.glossary.configuration.advisoryMode ? advisoryModeFindings : findings).push(...checkFindings);
   }
-  const output = {};
-  if (messages.length > 0) {
-    output.systemMessage = messages.join('\n');
-  }
-  if (findings.length > 0) {
-    output.hookSpecificOutput = {
-      hookEventName: 'PreToolUse',
-      permissionDecision: 'deny',
-      permissionDecisionReason: 'The commit hook of terminology denied this commit.\n' + findings.join('\n'),
-    };
-  }
+  const output = hookOutput(messages, findings, advisoryModeFindings);
   if (Object.keys(output).length > 0) {
     writeOutput(output);
   }

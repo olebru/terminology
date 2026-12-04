@@ -1,0 +1,16 @@
+id: advisory-mode
+status: proposed
+contexts: [terminology]
+definition: >-
+  The setting advisory-mode: true in the glossary check configuration, for a project that bootstraps
+  its glossary. The edit hook allows an edit with glossary findings and returns them as additional
+  context; the commit hook allows a commit with glossary findings or with -a or --all and returns
+  them as additional context; the glossary check prints its glossary findings and exits 0. The commit
+  hook still denies a commit that mixes files under glossary/ with other files and a staged
+  Contextive file that differs from the generated one, and the glossary check still exits 1 on a
+  change that mixes them. Without the key, or with false, the hooks deny and the glossary check exits
+  1 on any glossary finding. Adoption writes advisory-mode: true.
+terms:
+  - { term: advisory mode, status: preferred }
+implemented-by:
+  settings: [advisory-mode]
