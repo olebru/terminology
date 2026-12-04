@@ -11,6 +11,6 @@ definition: >-
   only within the paths of its concept's contexts. The Contextive file turns each context into a
   Contextive context.
 terms:
-  - { term: context, status: preferred }
+  - { term: glossary context, status: preferred }
 implemented-by:
   files: [glossary/contexts.yml]

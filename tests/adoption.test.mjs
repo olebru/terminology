@@ -16,7 +16,7 @@ function projectWithoutGlossary(files) {
 test('starting-general-words.mjs writes the declared words of the default branch, sorted, without the one-word terms of the glossary', t => {
   const project = createProject({
     files: {
-      'src/GlossaryCheck.cs': `public class GlossaryCheck { public int ReadTerm(string conceptText) => 0; private int ${rejectedTerm('claude-agent')}; }\n`,
+      'src/GlossaryCheck.cs': `public class GlossaryCheck { public int ReadVocabulary(string terminologyText) => 0; private int ${rejectedTerm('claude-agent')}; }\n`,
       'src/Migrations/0001_Initial.cs': 'public class MigrationName { }\n',
       'README.md': 'class NotDeclared\n',
     },
@@ -35,12 +35,25 @@ test('starting-general-words.mjs writes the declared words of the default branch
 test('starting-general-words.mjs reads another commit with --commit', t => {
   const project = createProject({ files: { 'src/check.js': 'const glossaryText = 1;\n' } });
   t.after(project.remove);
-  writeProjectFile(project.root, 'src/check.js', 'const conceptWord = 1;\n');
+  writeProjectFile(project.root, 'src/check.js', 'const terminologyVocabulary = 1;\n');
   runGit(project.root, ['commit', '--quiet', '--all', '-m', 'Rename']);
   const result = runScript('starting-general-words.mjs', { cwd: project.root, args: ['--commit', 'HEAD'] });
   assert.equal(result.status, 0, result.stderr);
   const generalWords = readFileSync(path.join(project.root, 'glossary/general-words.txt'), 'utf8').trim().split('\n');
   assert.deepEqual(generalWords, ['check']);
+});
+
+test('starting-general-words.mjs writes agent, concept, context, finding, plugin, project, term and word as general words', t => {
+  const project = createProject({
+    files: {
+      'src/check.ts': 'class ProjectContext { }\nconst agentFinding = 1;\nconst pluginTerm = 2;\nconst conceptWord = 3;\n',
+    },
+  });
+  t.after(project.remove);
+  const result = runScript('starting-general-words.mjs', { cwd: project.root });
+  assert.equal(result.status, 0, result.stderr);
+  const generalWords = readFileSync(path.join(project.root, 'glossary/general-words.txt'), 'utf8').trim().split('\n');
+  assert.deepEqual(generalWords, ['agent', 'check', 'concept', 'context', 'finding', 'plugin', 'project', 'term', 'word']);
 });
 
 test('adopt.mjs copies the starting glossary, builds the starting general words and writes the Contextive file', t => {

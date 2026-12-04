@@ -15,4 +15,4 @@ not: >-
   A term, which names a concept and can have more than one word. A declared name, which the glossary
   check splits into words.
 terms:
-  - { term: word, status: preferred }
+  - { term: name word, status: preferred }

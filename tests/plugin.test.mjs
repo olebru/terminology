@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { parse } from '../vendor/yaml/dist/index.js';
-import { terminologyRoot } from './project.mjs';
+import { rejectedTerm, terminologyRoot } from './project.mjs';
 
 function readJson(filePath) {
   return JSON.parse(readFileSync(path.join(terminologyRoot, filePath), 'utf8'));
@@ -54,4 +54,14 @@ test('the starting glossary contains proposed concepts without an approved block
     assert.equal(concept.status, 'proposed', fileName);
     assert.equal(concept.approved, undefined, fileName);
   }
+});
+
+test('the one-word terms of the starting glossary are glossary, terminologist, terminology, vocabulary and the rejected term of claude-agent', () => {
+  const folder = path.join(terminologyRoot, 'starting-glossary/concepts');
+  const oneWordTerms = readdirSync(folder)
+    .flatMap(fileName => parse(readFileSync(path.join(folder, fileName), 'utf8')).terms)
+    .map(term => term.term)
+    .filter(term => !term.includes(' '))
+    .sort();
+  assert.deepEqual(oneWordTerms, ['glossary', rejectedTerm('claude-agent'), 'terminologist', 'terminology', 'vocabulary'].sort());
 });

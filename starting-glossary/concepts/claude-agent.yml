@@ -8,7 +8,6 @@ definition: >-
   she, and states what it reads, writes and returns.
 terms:
   - { term: Claude Code agent, status: preferred }
-  - { term: agent, status: admitted, use: docs }
   - { term: specialist, status: rejected }
 implemented-by:
   files: [.claude/agents]

@@ -19,7 +19,7 @@ states:
   - { state: approved, definition: "A qualified human architect approved the concept and its terms." }
   - { state: retired, definition: "The concept no longer exists. The file stays, so that its terms stay rejected." }
 terms:
-  - { term: concept, status: preferred }
+  - { term: glossary concept, status: preferred }
   - { term: concept file, status: admitted, use: docs }
 implemented-by:
   files: [glossary/concepts]

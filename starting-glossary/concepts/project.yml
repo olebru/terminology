@@ -6,4 +6,4 @@ definition: >-
   .claude/settings.json enables terminology@olebru from the marketplace olebru. The repository
   terminology is itself a project.
 terms:
-  - { term: project, status: preferred }
+  - { term: terminology project, status: preferred }
