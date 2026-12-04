@@ -13,7 +13,7 @@ part-of: vocabulary
 terms:
   - { term: general word, status: preferred }
   - { term: stop word, status: rejected, note: "In text processing a stop word is a word that is filtered out, the opposite of a word that is allowed." }
-  - { term: common word, status: rejected, note: "The words of counted terms are allowed too, so the term says nothing about the rule." }
-  - { term: allowed word, status: rejected, note: "The words of counted terms are allowed too, so the term says nothing about the rule." }
+  - { term: common word, status: rejected, note: "The words of counted terms are allowed too, so the term does not state the rule." }
+  - { term: allowed word, status: rejected, note: "The words of counted terms are allowed too, so the term does not state the rule." }
 implemented-by:
   files: [glossary/general-words.txt]
