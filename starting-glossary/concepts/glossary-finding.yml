@@ -7,4 +7,4 @@ definition: >-
   also the concept and the replacement term, and for a counted term also the ids of the concepts it
   names, shown with their context ids.
 terms:
-  - { term: finding, status: preferred }
+  - { term: glossary finding, status: preferred }

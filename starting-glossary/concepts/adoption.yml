@@ -8,4 +8,4 @@ definition: >-
   general words and generates the Contextive file. Installing the plugin is a separate Claude Code
   step.
 terms:
-  - { term: adoption, status: preferred }
+  - { term: terminology adoption, status: preferred }

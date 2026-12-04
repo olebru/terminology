@@ -55,3 +55,13 @@ test('the starting glossary contains proposed concepts without an approved block
     assert.equal(concept.approved, undefined, fileName);
   }
 });
+
+test('the one-word terms of the starting glossary are glossary, specialist, terminologist, terminology and vocabulary', () => {
+  const folder = path.join(terminologyRoot, 'starting-glossary/concepts');
+  const oneWordTerms = readdirSync(folder)
+    .flatMap(fileName => parse(readFileSync(path.join(folder, fileName), 'utf8')).terms)
+    .map(term => term.term)
+    .filter(term => !term.includes(' '))
+    .sort();
+  assert.deepEqual(oneWordTerms, ['glossary', 'specialist', 'terminologist', 'terminology', 'vocabulary']);
+});

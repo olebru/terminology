@@ -8,6 +8,6 @@ definition: >-
   replaces it. Exactly one term of a concept is preferred.
 part-of: concept
 terms:
-  - { term: term, status: preferred }
+  - { term: glossary term, status: preferred }
 implemented-by:
   files: [glossary/README.md]
