@@ -5,7 +5,7 @@ definition: >-
   The Claude Code hook that runs before an Edit or Write tool call, with a timeout of 10 seconds. It
   reads the tool input (file_path, content, old_string, new_string, replace_all), applies the edit in
   memory and runs the glossary check on the text before and after the edit. It returns the
-  permission decision deny when a declared name that is new in the text after the edit has a word
+  PreToolUse output that denies the tool call when a declared name that is new in the text after the edit has a word
   outside the vocabulary, a word outside its contexts or an ambiguous word, or when the edit adds an
   occurrence of a rejected word; the reason lists path:line, the word and the concepts of each
   finding and names the terminologist as the agent that writes the term proposal. It fetches the
