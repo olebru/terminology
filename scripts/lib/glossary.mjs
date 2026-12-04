@@ -270,9 +270,22 @@ export function termAppliesToPath(glossary, concept, term, filePath) {
 export function implementingConcepts(glossary, declaredName) {
   return glossary.concepts
     .filter(concept =>
-      Object.values(concept['implemented-by'] ?? {})
-        .flatMap(value => (value !== null && typeof value === 'object' && !Array.isArray(value) ? Object.values(value) : [value]).flat())
-        .some(entry => [String(entry), ...String(entry).split('.')].includes(declaredName)),
+      Object.entries(concept['implemented-by'] ?? {}).some(([kind, value]) =>
+        (value !== null && typeof value === 'object' && !Array.isArray(value) ? Object.values(value) : [value])
+          .flat()
+          .some(entry => {
+            const text = String(entry);
+            if (kind === 'code') {
+              return text === declaredName || (/^[^.]+\.[^.]+$/u.test(text) && text.split('.').includes(declaredName));
+            }
+            if (kind === 'files') {
+              const fileName = path.posix.basename(text);
+              const extensionStart = fileName.lastIndexOf('.');
+              return (extensionStart > 0 ? fileName.slice(0, extensionStart) : fileName) === declaredName;
+            }
+            return text === declaredName;
+          }),
+      ),
     )
     .map(concept => concept.id);
 }

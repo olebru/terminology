@@ -113,7 +113,7 @@ const glossaryWithContexts = {
         { term: 'check run', status: 'admitted', use: 'docs' },
         { term: 'lint', status: 'rejected' },
       ],
-      'implemented-by': { code: ['GlossaryCheck.run'], files: ['scripts/glossary-check.mjs'] },
+      'implemented-by': { code: ['GlossaryCheck.run', 'Glossary.Check.text'], files: ['scripts/glossary-check.mjs'], css: ['check.wide'] },
     },
     {
       id: 'entry',
@@ -159,11 +159,22 @@ test('conceptsByTerm maps each counted term and the regular plural of its last w
   assert.equal(terms.has('lint'), false);
 });
 
-test('implementingConcepts matches an entry of any kind and both parts of Type.Member', () => {
+test('implementingConcepts matches a code entry Type.Member as written and by Type and by Member', () => {
+  assert.deepEqual(implementingConcepts(glossaryWithContexts, 'GlossaryCheck.run'), ['glossary-check']);
   assert.deepEqual(implementingConcepts(glossaryWithContexts, 'GlossaryCheck'), ['glossary-check']);
   assert.deepEqual(implementingConcepts(glossaryWithContexts, 'run'), ['glossary-check']);
-  assert.deepEqual(implementingConcepts(glossaryWithContexts, 'GlossaryCheck.run'), ['glossary-check']);
-  assert.deepEqual(implementingConcepts(glossaryWithContexts, 'scripts/glossary-check.mjs'), ['glossary-check']);
+  assert.deepEqual(implementingConcepts(glossaryWithContexts, 'Glossary.Check.text'), ['glossary-check']);
+  assert.deepEqual(implementingConcepts(glossaryWithContexts, 'text'), []);
+});
+
+test('implementingConcepts matches a files entry by its last path segment without extension', () => {
+  assert.deepEqual(implementingConcepts(glossaryWithContexts, 'glossary-check'), ['glossary-check']);
+  assert.deepEqual(implementingConcepts(glossaryWithContexts, 'scripts/glossary-check.mjs'), []);
+});
+
+test('implementingConcepts matches css and ui-text entries as written', () => {
+  assert.deepEqual(implementingConcepts(glossaryWithContexts, 'check.wide'), ['glossary-check']);
+  assert.deepEqual(implementingConcepts(glossaryWithContexts, 'wide'), []);
   assert.deepEqual(implementingConcepts(glossaryWithContexts, 'Entry list'), ['entry']);
   assert.deepEqual(implementingConcepts(glossaryWithContexts, 'Check'), []);
 });

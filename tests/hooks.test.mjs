@@ -233,7 +233,7 @@ test('the session start hook starts a fetch of the default branch and returns at
   assert.equal(result.status, 0);
   assert.equal(result.stdout, '');
   const fetchHead = path.join(project.root, '.git', 'FETCH_HEAD');
-  for (let attempt = 0; attempt < 50 && !existsSync(fetchHead); attempt++) {
+  for (let attempt = 0; attempt < 50 && !(existsSync(fetchHead) && statSync(fetchHead).size > 0); attempt++) {
     await new Promise(resolve => setTimeout(resolve, 100));
   }
   assert.ok(statSync(fetchHead).size > 0);
