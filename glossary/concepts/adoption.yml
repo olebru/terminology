@@ -6,7 +6,8 @@ definition: >-
   One run of the adopt.mjs script of the plugin in a project. It copies the starting glossary into
   glossary/ without overwriting an existing file and reports each clash, adds the context
   terminology to glossary/contexts.yml, writes the glossary check configuration, builds the starting
-  vocabulary and generates the Contextive file. Installing the plugin is a separate Claude Code step.
+  general words and generates the Contextive file. Installing the plugin is a separate Claude Code
+  step.
 terms:
   - { term: adoption, status: preferred }
 implemented-by:

@@ -9,4 +9,5 @@ kind-of: term
 terms:
   - { term: rejected word, status: preferred }
 implemented-by:
+  code: [rejectedWord]
   files: [scripts/glossary-check.mjs]

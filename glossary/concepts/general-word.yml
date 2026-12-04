@@ -1,0 +1,21 @@
+id: general-word
+status: approved
+approved: { by: olebru, on: 2026-12-04, pr: null }
+contexts: [terminology]
+definition: >-
+  A word that a new declared name may contain without naming a concept: one line of
+  glossary/general-words.txt, in lowercase. Only a glossary PR adds or removes one; adoption writes
+  the first ones as the starting general words. A word that is by itself a counted term, or the
+  regular plural of one, maps to the concepts of that term even when glossary/general-words.txt lists
+  it.
+not: >-
+  A term, which names a concept. A rejected word, which must not be used for its concept.
+part-of: vocabulary
+terms:
+  - { term: general word, status: preferred }
+  - { term: stop word, status: rejected, note: "In text processing a stop word is a word that is filtered out, the opposite of a word that is allowed." }
+  - { term: common word, status: rejected, note: "The words of counted terms are allowed too, so the term says nothing about the rule." }
+  - { term: allowed word, status: rejected, note: "The words of counted terms are allowed too, so the term says nothing about the rule." }
+implemented-by:
+  code: [generalWordsPath, generalWords, hasGeneralWords, withGeneralWords, testGeneralWords]
+  files: [glossary/general-words.txt, scripts/lib/glossary.mjs]
