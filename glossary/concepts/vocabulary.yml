@@ -1,6 +1,6 @@
 id: vocabulary
 status: approved
-approved: { by: olebru, on: 2026-12-04, pr: null }
+approved: { by: olebru, on: 2026-12-04, pr: 3 }
 contexts: [terminology]
 definition: >-
   The words a new declared name may contain, which the glossary check derives from the glossary on
@@ -15,5 +15,5 @@ not: >-
 terms:
   - { term: vocabulary, status: preferred }
 implemented-by:
-  code: [wordOutsideTheVocabulary, vocabularyFindings, conceptsByTerm, countedTerms]
+  code: [wordOutsideTheVocabulary, vocabularyFindings, conceptsByTerm, countedTerms, conceptsByTermInGlossary]
   files: [scripts/glossary-check.mjs, scripts/lib/findings.mjs]

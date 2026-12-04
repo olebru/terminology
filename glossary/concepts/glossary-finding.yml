@@ -1,6 +1,6 @@
 id: glossary-finding
 status: approved
-approved: { by: olebru, on: 2026-12-04, pr: null }
+approved: { by: olebru, on: 2026-12-04, pr: 3 }
 contexts: [terminology]
 definition: >-
   One violation that the glossary check or the end review of the terminologist reports, with
@@ -10,4 +10,5 @@ definition: >-
 terms:
   - { term: finding, status: preferred }
 implemented-by:
+  code: [concepts]
   files: [scripts/lib/findings.mjs]

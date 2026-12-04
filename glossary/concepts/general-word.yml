@@ -1,6 +1,6 @@
 id: general-word
 status: approved
-approved: { by: olebru, on: 2026-12-04, pr: null }
+approved: { by: olebru, on: 2026-12-04, pr: 3 }
 contexts: [terminology]
 definition: >-
   A word that a new declared name may contain without naming a concept: one line of
@@ -17,5 +17,5 @@ terms:
   - { term: common word, status: rejected, note: "The words of counted terms are allowed too, so the term says nothing about the rule." }
   - { term: allowed word, status: rejected, note: "The words of counted terms are allowed too, so the term says nothing about the rule." }
 implemented-by:
-  code: [generalWordsPath, generalWords, hasGeneralWords, withGeneralWords, testGeneralWords]
+  code: [generalWordsPath, generalWordsFile, generalWords, hasGeneralWords, withGeneralWords, testGeneralWords]
   files: [glossary/general-words.txt, scripts/lib/glossary.mjs]

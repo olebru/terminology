@@ -25,8 +25,9 @@ definition: >-
   questions. The names in implemented-by also settle an ambiguous word: when a counted term in a new
   declared name names more than one concept whose contexts cover the file, the glossary check
   reports an ambiguous word unless implemented-by of exactly one of them lists the declared name. A
-  declared name matches an entry of any kind, and an entry Type.Member matches both Type and Member.
-  The terminologist writes the file; a qualified human architect approves it through a glossary PR.
+  declared name matches an entry of the kind code as written, and a code entry Type.Member also by
+  Type and by Member; an entry of the kind files by its file name without extension; and an entry
+  of any other kind as written. The terminologist writes the file; a qualified human architect approves it through a glossary PR.
   A retired concept keeps its file so that its terms stay rejected.
 part-of: glossary
 states:
@@ -53,7 +54,7 @@ implemented-by:
 | `part-of` | no | The id of the concept that this concept is a part of. |
 | `states` | no | For a concept with a lifecycle: a list of `{ state, definition }`. |
 | `terms` | yes | The words that name the concept, see below. Exactly one term has the status `preferred`, except in a retired concept, whose terms are all `rejected` or `retired`. |
-| `implemented-by` | no | The names in the repository that implement the concept, by kind: `code` (types and members as `Type` or `Type.Member`), `routes`, `json`, `database`, `settings`, `files`, `css`, `ui-text` (a map from a part of the project to texts). The names add no words to the vocabulary; they settle an ambiguous word. A declared name matches an entry of any kind, and `Type.Member` matches both `Type` and `Member`. |
+| `implemented-by` | no | The names in the repository that implement the concept, by kind: `code` (types and members as `Type` or `Type.Member`), `routes`, `json`, `database`, `settings`, `files`, `css`, `ui-text` (a map from a part of the project to texts). The names add no words to the vocabulary; they settle an ambiguous word. A declared name matches a `code` entry as written, and a `code` entry `Type.Member` also by `Type` and by `Member`; a `files` entry by its file name without extension; and an entry of any other kind as written. |
 | `questions` | no | Open ambiguities: a list of `{ question, evidence }`, with `evidence` as quoted `path:line` entries. |
 
 ### Concept status
