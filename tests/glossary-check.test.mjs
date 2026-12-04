@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import test from 'node:test';
 import { applyEdit } from '../scripts/glossary-check.mjs';
-import { createProject, rejectedTerm, runGit, runScript, writeProjectFile } from './project.mjs';
+import { createProject, rejectedTerm, runGit, runScript, testGeneralWords, writeProjectFile } from './project.mjs';
 
 test('applyEdit applies Write and Edit tool input in memory', () => {
   assert.equal(applyEdit('Write', { content: 'text' }, null), 'text');
@@ -79,6 +79,34 @@ test('--range checks the commits between two refs', t => {
   const result = runScript('glossary-check.mjs', { cwd: project.root, args: ['--range', base + '..HEAD'] });
   assert.equal(result.status, 1);
   assert.match(result.stdout, /^\.claude\/agents\/check\.md:2: rejected word ".+" of the concept concept-plan; use "concept plan"$/m);
+});
+
+test('--range skips the mixed-files rule for a range whose base has no general words, the adoption', t => {
+  const project = createProject({ generalWords: null, files: { 'src/check.js': 'const glossaryText = 1;\n' } });
+  t.after(project.remove);
+  const base = runGit(project.root, ['rev-parse', 'HEAD']).trim();
+  writeProjectFile(project.root, 'glossary/general-words.txt', testGeneralWords.join('\n') + '\n');
+  writeProjectFile(project.root, '.github/workflows/glossary-check.yml', 'name: glossary check\n');
+  runGit(project.root, ['add', '--all']);
+  runGit(project.root, ['commit', '--quiet', '-m', 'Adopt terminology']);
+  runGit(project.root, ['push', '--quiet', 'origin', 'main']);
+  const result = runScript('glossary-check.mjs', { cwd: project.root, args: ['--range', base + '..HEAD', '--glossary', 'origin/main'] });
+  assert.equal(result.status, 0, result.stdout);
+  assert.match(result.stdout, /^glossary\/general-words\.txt is absent on [0-9a-f]+, so the range contains the adoption and may change glossary\/ together with other files\.$/m);
+  assert.doesNotMatch(result.stdout, /also changes/);
+});
+
+test('--range reports a later range that mixes glossary/ with other files', t => {
+  const project = createProject({ files: { 'src/check.js': 'const glossaryText = 1;\n' } });
+  t.after(project.remove);
+  const base = runGit(project.root, ['rev-parse', 'HEAD']).trim();
+  writeProjectFile(project.root, 'glossary/general-words.txt', [...testGeneralWords, 'finding'].join('\n') + '\n');
+  writeProjectFile(project.root, 'src/check.js', 'const glossaryText = 2;\n');
+  runGit(project.root, ['commit', '--quiet', '--all', '-m', 'Change both']);
+  const result = runScript('glossary-check.mjs', { cwd: project.root, args: ['--range', base + '..HEAD'] });
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /also changes: src\/check\.js/);
+  assert.doesNotMatch(result.stdout, /contains the adoption/);
 });
 
 test('--edit reads a PreToolUse input from stdin', t => {

@@ -129,6 +129,10 @@ export function checkRange(root, base, head, glossary) {
   return { paths, findings: findingsForObjectPairs(root, pairs, glossary) };
 }
 
+export function rangeStartsBeforeAdoption(root, base) {
+  return gitOrNull(root, ['cat-file', '-e', `${base}:${generalWordsPath}`]) === null;
+}
+
 export function checkAll(root, glossary) {
   const paths = splitNullTerminated(git(root, ['ls-files', '-z', '--cached', '--others', '--exclude-standard']));
   const findings = [];
@@ -200,6 +204,10 @@ async function main(args) {
       return 2;
     }
     result = checkRange(root, base, head, loaded.glossary);
+    if (rangeStartsBeforeAdoption(root, base)) {
+      console.log(`${generalWordsPath} is absent on ${base}, so the range contains the adoption and may change glossary/ together with other files.`);
+      result.adoption = true;
+    }
   } else {
     result = checkAll(root, loaded.glossary);
   }
@@ -209,7 +217,7 @@ async function main(args) {
     console.log(formatFindings(result.findings, loaded.glossary));
     failed = !advisoryMode;
   }
-  const mixed = mode === '--staged' || mode === '--range' ? glossaryAndOtherPaths(result.paths) : null;
+  const mixed = (mode === '--staged' || mode === '--range') && !result.adoption ? glossaryAndOtherPaths(result.paths) : null;
   if (mixed !== null) {
     console.log(
       'A change that touches glossary/ changes only files under glossary/ and contextive.glossary.yml; it also changes: ' + mixed.otherPaths.join(', '),
