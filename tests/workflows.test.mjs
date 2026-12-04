@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { readFileSync, symlinkSync } from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { parse } from '../vendor/yaml/dist/index.js';
+import { contextiveFile } from '../scripts/contextive-file.mjs';
+import { readGlossaryFromFolder } from '../scripts/lib/glossary.mjs';
+import { createProject, runGit, terminologyRoot, writeProjectFile } from './project.mjs';
+
+function workflow(name) {
+  return parse(readFileSync(path.join(terminologyRoot, '.github/workflows', name), 'utf8'));
+}
+
+const glossaryCheckWorkflow = workflow('glossary-check.yml');
+const [checkoutProject, checkoutScripts, setupNode, checkStep, contextiveStep] = glossaryCheckWorkflow.jobs['glossary-check'].steps;
+
+function runStep(step, project, env) {
+  return spawnSync('bash', ['-c', step.run], { cwd: project.root, encoding: 'utf8', env: { ...process.env, ...env } });
+}
+
+function projectWithScripts(files) {
+  const project = createProject({ files });
+  symlinkSync(terminologyRoot, path.join(project.root, '.terminology'));
+  return project;
+}
+
+test('the glossary check workflow is reusable with the input runs-on and reads contents only', () => {
+  assert.deepEqual(Object.keys(glossaryCheckWorkflow.on), ['workflow_call']);
+  assert.equal(glossaryCheckWorkflow.on.workflow_call.inputs['runs-on'].default, '"ubuntu-latest"');
+  assert.deepEqual(glossaryCheckWorkflow.permissions, { contents: 'read' });
+  assert.equal(glossaryCheckWorkflow.jobs['glossary-check']['runs-on'], '${{ fromJSON(inputs.runs-on) }}');
+});
+
+test('the glossary check workflow checks out the project with its history and its own scripts into .terminology', () => {
+  assert.equal(checkoutProject.uses, 'actions/checkout@v7.0.1');
+  assert.equal(checkoutProject.with['fetch-depth'], 0);
+  assert.equal(checkoutScripts.uses, 'actions/checkout@v7.0.1');
+  assert.equal(checkoutScripts.with.repository, '${{ job.workflow_repository }}');
+  assert.equal(checkoutScripts.with.ref, '${{ job.workflow_sha }}');
+  assert.equal(checkoutScripts.with.path, '.terminology');
+  assert.equal(setupNode.uses, 'actions/setup-node@v7.2.0');
+  assert.equal(setupNode.with['node-version'], '26.14.0');
+});
+
+test('ci runs the tests and the glossary check on ubuntu-latest only', () => {
+  const ci = workflow('ci.yml');
+  assert.equal(ci.jobs.tests['runs-on'], 'ubuntu-latest');
+  assert.equal(ci.jobs['glossary-check'].uses, './.github/workflows/glossary-check.yml');
+  assert.doesNotMatch(readFileSync(path.join(terminologyRoot, '.github/workflows/ci.yml'), 'utf8'), /self-hosted/);
+});
+
+test('the check step checks the commits of a pull request against the default branch', t => {
+  const project = projectWithScripts({ 'src/check.js': 'const glossaryText = 1;\n' });
+  t.after(project.remove);
+  const base = runGit(project.root, ['rev-parse', 'HEAD']).trim();
+  writeProjectFile(project.root, 'src/check.js', 'const glossaryText = 1;\nconst glossaryFinding = 2;\n');
+  runGit(project.root, ['commit', '--quiet', '--all', '-m', 'Add a finding']);
+  const result = runStep(checkStep, project, { EVENT_NAME: 'pull_request', PULL_REQUEST_BASE: base, PUSH_BEFORE: '', DEFAULT_BRANCH: 'main' });
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stdout, /src\/check\.js:2: word outside the vocabulary "finding"/);
+});
+
+test('the check step falls back to the merge base with the default branch for a new branch', t => {
+  const project = projectWithScripts({ 'src/check.js': 'const glossaryText = 1;\n' });
+  t.after(project.remove);
+  writeProjectFile(project.root, 'glossary/vocabulary.txt', 'glossary\n');
+  writeProjectFile(project.root, 'src/check.js', 'const glossaryText = 2;\n');
+  runGit(project.root, ['commit', '--quiet', '--all', '-m', 'Mix the glossary with code']);
+  const result = runStep(checkStep, project, { EVENT_NAME: 'push', PULL_REQUEST_BASE: '', PUSH_BEFORE: '0'.repeat(40), DEFAULT_BRANCH: 'main' });
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stdout, /also changes: src\/check\.js/);
+});
+
+test('the Contextive step fails on a committed Contextive file that differs from the generated one', async t => {
+  const project = projectWithScripts({ 'contextive.glossary.yml': 'contexts: []\n' });
+  t.after(project.remove);
+  const differing = runStep(contextiveStep, project, { DEFAULT_BRANCH: 'main' });
+  assert.equal(differing.status, 1);
+  assert.match(differing.stdout, /::error file=contextive\.glossary\.yml::/);
+  writeProjectFile(project.root, 'contextive.glossary.yml', contextiveFile(await readGlossaryFromFolder(project.root)));
+  runGit(project.root, ['commit', '--quiet', '--all', '-m', 'Generate the Contextive file']);
+  const matching = runStep(contextiveStep, project, { DEFAULT_BRANCH: 'main' });
+  assert.equal(matching.status, 0, matching.stdout + matching.stderr);
+});
