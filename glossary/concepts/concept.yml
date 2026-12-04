@@ -1,0 +1,21 @@
+id: concept
+status: approved
+approved: { by: olebru, on: 2026-12-04, pr: null }
+contexts: [terminology]
+definition: >-
+  A thing with its own meaning in the project, recorded as one file glossary/concepts/<id>.yml whose
+  name is its id. The file holds its status, contexts, definition, optionally what it is not, its
+  kind-of or part-of relation, its states, its terms, the names that implement it and open
+  questions. The terminologist writes it; a qualified human architect approves it through a glossary
+  PR. A retired concept keeps its file so that its terms stay rejected.
+part-of: glossary
+states:
+  - { state: as-is, definition: "Recorded from the repository as it is. No qualified human architect has approved it yet." }
+  - { state: proposed, definition: "A term proposal for the concept is open for a qualified human architect's decision." }
+  - { state: approved, definition: "A qualified human architect approved the concept and its terms." }
+  - { state: retired, definition: "The concept no longer exists. The file stays, so that its terms stay rejected." }
+terms:
+  - { term: concept, status: preferred }
+  - { term: concept file, status: admitted, use: docs }
+implemented-by:
+  files: [glossary/concepts, scripts/lib/glossary.mjs]

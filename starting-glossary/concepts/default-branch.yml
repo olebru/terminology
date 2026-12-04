@@ -1,0 +1,11 @@
+id: default-branch
+status: proposed
+contexts: [terminology]
+definition: >-
+  The branch that refs/remotes/origin/HEAD of a project points to. The edit hook and the commit hook
+  resolve it with git symbolic-ref refs/remotes/origin/HEAD and fall back to git ls-remote --symref
+  origin HEAD, with no fallback to origin/main, and read the glossary, the vocabulary and the
+  glossary check configuration from origin/<default branch> with git ls-tree and git cat-file
+  --batch.
+terms:
+  - { term: default branch, status: preferred }

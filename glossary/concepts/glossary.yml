@@ -1,0 +1,15 @@
+id: glossary
+status: approved
+approved: { by: olebru, on: 2026-12-04, pr: null }
+contexts: [terminology]
+definition: >-
+  The folder glossary/ with one file per concept in glossary/concepts/ and the contexts in
+  glossary/contexts.yml. Each concept file holds the definition of the concept, its terms with their
+  status and the names that implement it. The Contextive file for editor hovers is generated from it.
+  The folder also holds the vocabulary and the glossary check configuration.
+not: >-
+  The vocabulary, which lists words, not concepts.
+terms:
+  - { term: glossary, status: preferred }
+implemented-by:
+  files: [glossary/README.md, glossary/contexts.yml, glossary/concepts, scripts/lib/glossary.mjs]

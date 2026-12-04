@@ -1,0 +1,14 @@
+id: glossary-check-configuration
+status: approved
+approved: { by: olebru, on: 2026-12-04, pr: null }
+contexts: [terminology]
+definition: >-
+  The file glossary/glossary-check.yml with the keys exempt-paths, programming-languages and
+  qualified-human-architects: the exempt paths as globs, the globs that each programming language id
+  adds to the built-in extension map, and the GitHub logins of the qualified human architects.
+  Adoption writes it, and the glossary check reads it from the default branch.
+terms:
+  - { term: glossary check configuration, status: preferred }
+implemented-by:
+  settings: [exempt-paths, programming-languages, qualified-human-architects]
+  files: [glossary/glossary-check.yml, starting-glossary/glossary-check.yml]

@@ -1,0 +1,14 @@
+id: starting-vocabulary
+status: approved
+approved: { by: olebru, on: 2026-12-04, pr: null }
+contexts: [terminology]
+definition: >-
+  The first vocabulary of a project, built once by the starting vocabulary script of the plugin from
+  the files at the commit of the default branch outside the exempt paths: their declared names, split
+  into words, each word once, without the rejected words, written to glossary/vocabulary.txt sorted
+  with one word per line. The script prints a review table with each word, its count and its first
+  path:line. A qualified human architect approves it in the first glossary PR of the project.
+terms:
+  - { term: starting vocabulary, status: preferred }
+implemented-by:
+  files: [scripts/starting-vocabulary.mjs, glossary/vocabulary.txt]

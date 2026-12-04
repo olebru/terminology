@@ -1,0 +1,8 @@
+id: glossary-finding
+status: proposed
+contexts: [terminology]
+definition: >-
+  One violation that the glossary check or the end review of the terminologist reports, with
+  path:line, the rule and the word, and for a rejected word the concept and the replacement term.
+terms:
+  - { term: finding, status: preferred }

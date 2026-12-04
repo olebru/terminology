@@ -1,0 +1,13 @@
+id: marketplace
+status: approved
+approved: { by: olebru, on: 2026-12-04, pr: null }
+contexts: [terminology]
+definition: >-
+  A catalogue of Claude Code plugins that a project adds to Claude Code before it installs a plugin
+  from it. The marketplace of terminology is named olebru and is the file
+  .claude-plugin/marketplace.json of the repository terminology; a project adds it under
+  extraKnownMarketplaces in its .claude/settings.json.
+terms:
+  - { term: marketplace, status: preferred }
+implemented-by:
+  files: [.claude-plugin/marketplace.json]

@@ -1,0 +1,10 @@
+id: term-proposal
+status: proposed
+contexts: [terminology]
+definition: >-
+  The request to a qualified human architect to approve one new or changed concept and its terms.
+  The terminologist writes it, and the agent that started the terminologist brings it to a qualified
+  human architect before any design or code uses the concept. It holds the definition, the proposed
+  terms, the words to reject, the cost of a later rename and a recommendation.
+terms:
+  - { term: term proposal, status: preferred }

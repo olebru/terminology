@@ -1,0 +1,14 @@
+id: glossary-check-workflow
+status: proposed
+contexts: [terminology]
+definition: >-
+  The reusable GitHub Actions workflow .github/workflows/glossary-check.yml of the repository
+  terminology, which the CI of a project calls as
+  olebru/terminology/.github/workflows/glossary-check.yml@vX.Y.Z with the input runs-on. It checks
+  out the project with its full history and the scripts of the plugin into .terminology, and runs
+  the glossary check against the default branch on the commits from the merge base of a pull request
+  or from the commit before a push. It fails on a finding, on a change that touches glossary/ and
+  changes any file other than files under glossary/ and the Contextive file, and on a committed
+  Contextive file that differs from the generated one.
+terms:
+  - { term: glossary check workflow, status: preferred }

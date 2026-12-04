@@ -1,0 +1,12 @@
+id: project
+status: approved
+approved: { by: olebru, on: 2026-12-04, pr: null }
+contexts: [terminology]
+definition: >-
+  A repository that installs the plugin terminology and keeps its own glossary in glossary/. Its
+  .claude/settings.json enables terminology@olebru from the marketplace olebru. The repository
+  terminology is itself a project.
+terms:
+  - { term: project, status: preferred }
+implemented-by:
+  files: [glossary, contextive.glossary.yml]

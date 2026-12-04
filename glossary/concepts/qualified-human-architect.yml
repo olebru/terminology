@@ -1,0 +1,12 @@
+id: qualified-human-architect
+status: approved
+approved: { by: olebru, on: 2026-12-04, pr: null }
+contexts: [terminology]
+definition: >-
+  A person whom a project names as entitled to discuss and approve concepts and terms. The project
+  lists their GitHub logins under qualified-human-architects in the glossary check configuration,
+  and the approved block of a concept keeps the GitHub login of the one who approved it under by.
+terms:
+  - { term: qualified human architect, status: preferred }
+implemented-by:
+  files: [glossary/glossary-check.yml]

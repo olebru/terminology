@@ -1,0 +1,14 @@
+id: concept-plan
+status: approved
+approved: { by: olebru, on: 2026-12-04, pr: null }
+contexts: [terminology]
+definition: >-
+  The list of every concept a task uses, changes or adds and every name it will add, each name with
+  its concept and why the concept's definition fits the concrete thing. The terminologist writes it,
+  a qualified human architect approves it before design or code, and the end review checks the
+  change against it.
+terms:
+  - { term: concept plan, status: preferred }
+  - { term: naming plan, status: rejected, note: Concepts come first and names follow from them. }
+implemented-by:
+  files: [agents/terminologist.md]

@@ -1,0 +1,9 @@
+id: end-review
+status: proposed
+contexts: [terminology]
+definition: >-
+  The review of a finished change by the terminologist against the concept plan and the glossary
+  from the default branch. It reports each finding with path:line, the rule and the replacement term
+  from the glossary.
+terms:
+  - { term: end review, status: preferred }

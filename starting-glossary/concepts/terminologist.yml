@@ -1,0 +1,10 @@
+id: terminologist
+status: proposed
+contexts: [terminology]
+definition: >-
+  The Claude Code agent that keeps the glossary. It writes the concept plan of a task before any
+  design or code, turns each ambiguity into a term proposal, records approved concepts in the
+  glossary and reviews a finished change for meaning and wording.
+kind-of: claude-agent
+terms:
+  - { term: terminologist, status: preferred }

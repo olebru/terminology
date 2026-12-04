@@ -1,0 +1,6 @@
+contexts:
+  - id: terminology
+    description: The glossary and the Claude Code agents of the project.
+    paths:
+      - glossary/**
+      - .claude/**

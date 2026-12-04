@@ -1,0 +1,11 @@
+id: fetch-interval
+status: approved
+approved: { by: olebru, on: 2026-12-04, pr: null }
+contexts: [terminology]
+definition: >-
+  Five minutes: the shortest time between two fetches of the default branch by the edit hook. The
+  commit hook fetches on every run.
+terms:
+  - { term: fetch interval, status: preferred }
+implemented-by:
+  files: [scripts/edit-hook.mjs]

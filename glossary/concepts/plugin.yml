@@ -1,0 +1,11 @@
+id: plugin
+status: approved
+approved: { by: olebru, on: 2026-12-04, pr: null }
+contexts: [terminology]
+definition: >-
+  A Claude Code plugin: a folder with .claude-plugin/plugin.json that provides Claude Code agents,
+  Claude Code hooks and scripts to the projects that enable it. terminology is a plugin.
+terms:
+  - { term: plugin, status: preferred }
+implemented-by:
+  files: [.claude-plugin/plugin.json]

@@ -1,0 +1,12 @@
+id: glossary-check
+status: approved
+approved: { by: olebru, on: 2026-12-04, pr: null }
+contexts: [terminology]
+definition: >-
+  The script that reads the glossary and the vocabulary from the default branch of the project's
+  remote and reports a declared name with a word outside the vocabulary, and a rejected word. The
+  edit hook, the commit hook and the glossary check workflow run it.
+terms:
+  - { term: glossary check, status: preferred }
+implemented-by:
+  files: [scripts/glossary-check.mjs]

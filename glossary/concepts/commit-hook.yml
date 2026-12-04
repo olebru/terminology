@@ -1,0 +1,18 @@
+id: commit-hook
+status: approved
+approved: { by: olebru, on: 2026-12-04, pr: null }
+contexts: [terminology]
+definition: >-
+  The Claude Code hook that runs before a Bash tool call that runs git commit, with a timeout of 60
+  seconds; Claude Code blocks the command when the hook fails. It fetches the default branch on every
+  run, and when the fetch fails it reads the last fetched default branch and returns a system
+  message. It runs the glossary check on the staged files against HEAD and denies the commit on any
+  finding, listing the first 25; on -a or --all; on a commit that mixes files under glossary/ with
+  other files, where the Contextive file counts as a glossary file; and on a staged Contextive file
+  that differs from the generated one. It skips every check when glossary/vocabulary.txt is absent
+  on the default branch.
+kind-of: claude-code-hook
+terms:
+  - { term: commit hook, status: preferred }
+implemented-by:
+  files: [hooks/hooks.json, scripts/commit-hook.mjs]

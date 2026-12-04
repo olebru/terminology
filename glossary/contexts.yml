@@ -1,0 +1,15 @@
+contexts:
+  - id: terminology
+    description: The glossary and the Claude Code agents of the project.
+    paths:
+      - glossary/**
+      - .claude/**
+      - .claude-plugin/**
+      - agents/**
+      - hooks/**
+      - scripts/**
+      - tests/**
+      - .github/**
+      - starting-glossary/**
+      - README.md
+      - release-check.sh

@@ -1,0 +1,11 @@
+id: glossary-pr
+status: approved
+approved: { by: olebru, on: 2026-12-04, pr: null }
+contexts: [terminology]
+definition: >-
+  A pull request that changes only files under glossary/ and the Contextive file. A qualified human
+  architect reviews and merges it; code that uses a concept from it starts after the merge.
+terms:
+  - { term: glossary PR, status: preferred }
+implemented-by:
+  files: [scripts/commit-hook.mjs, .github/workflows/glossary-check.yml]

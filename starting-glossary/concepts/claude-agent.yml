@@ -1,0 +1,14 @@
+id: claude-agent
+status: proposed
+contexts: [terminology]
+definition: >-
+  A Claude Code subagent: a Markdown file in .claude/agents of the project, or one a plugin provides,
+  with a name, a description and optionally the tools it may use. It edits files only when its file
+  grants editing tools. An agent is a program, not a person: text refers to it as it, never as he or
+  she, and states what it reads, writes and returns.
+terms:
+  - { term: Claude Code agent, status: preferred }
+  - { term: agent, status: admitted, use: docs }
+  - { term: specialist, status: rejected }
+implemented-by:
+  files: [.claude/agents]

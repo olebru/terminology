@@ -1,0 +1,10 @@
+id: exempt-path
+status: proposed
+contexts: [terminology]
+definition: >-
+  A path that the glossary check skips: a glob under exempt-paths in the glossary check
+  configuration, or one of glossary/**, contextive.glossary.yml, .terminology/, vendor/,
+  node_modules/, bin/, obj/, dist/, lockfiles and generated files, which are always exempt. The
+  glossary check configuration of the starting glossary lists **/Migrations/**.
+terms:
+  - { term: exempt path, status: preferred }

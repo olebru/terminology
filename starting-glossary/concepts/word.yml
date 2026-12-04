@@ -1,0 +1,14 @@
+id: word
+status: proposed
+contexts: [terminology]
+definition: >-
+  One lowercase run of letters and digits. The glossary check splits a declared name into words on
+  _ - . / and space, between a lowercase letter or digit and an uppercase letter, and before the last
+  uppercase letter of a run of uppercase letters followed by a lowercase letter; it drops numbers and
+  single letters and lowercases the rest. Words match exactly, without stemming. The vocabulary is a
+  list of words.
+not: >-
+  A term, which names a concept and can have more than one word. A declared name, which the glossary
+  check splits into words.
+terms:
+  - { term: word, status: preferred }

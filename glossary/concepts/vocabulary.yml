@@ -1,0 +1,13 @@
+id: vocabulary
+status: approved
+approved: { by: olebru, on: 2026-12-04, pr: null }
+contexts: [terminology]
+definition: >-
+  The list of approved words that names declared in the project may contain, in
+  glossary/vocabulary.txt. The glossary check reports a declared name with a word outside the list.
+not: >-
+  The glossary, which defines concepts. A word in the vocabulary has no definition of its own.
+terms:
+  - { term: vocabulary, status: preferred }
+implemented-by:
+  files: [glossary/vocabulary.txt, scripts/glossary-check.mjs]

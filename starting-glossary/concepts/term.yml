@@ -1,0 +1,13 @@
+id: term
+status: proposed
+contexts: [terminology]
+definition: >-
+  One or more words that name a concept: one entry of the terms list of a concept file, in lowercase
+  except for proper names, with a status (preferred, admitted, rejected or retired), optionally the
+  use and the contexts where it applies, a note, and for a retired term the date and the term that
+  replaces it. Exactly one term of a concept is preferred.
+part-of: concept
+terms:
+  - { term: term, status: preferred }
+implemented-by:
+  files: [glossary/README.md]

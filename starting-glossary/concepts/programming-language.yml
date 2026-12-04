@@ -1,0 +1,12 @@
+id: programming-language
+status: proposed
+contexts: [terminology]
+definition: >-
+  A language whose declared names the glossary check reads: C#, Razor, Swift, TypeScript and
+  JavaScript, Python, shell and CSS, each with a lexer that hides comments and string literals and
+  patterns that match its declaration sites, selected by file extension. The key
+  programming-languages of the glossary check configuration maps a language id to globs that the
+  check adds to the built-in extension map. The glossary check applies only the rejected word rule
+  to a file in no programming language.
+terms:
+  - { term: programming language, status: preferred }

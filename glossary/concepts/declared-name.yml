@@ -1,0 +1,17 @@
+id: declared-name
+status: approved
+approved: { by: olebru, on: 2026-12-04, pr: null }
+contexts: [terminology]
+definition: >-
+  An identifier that the code of a project declares: a namespace, type, enum member, member,
+  parameter, local, function or variable, a Razor injection or route segment, a CSS class, id,
+  custom property or keyframes name, or a file name without extension. The glossary check hides
+  comments and string literals per programming language, matches the declaration sites and splits
+  each declared name into words. A declared name is new when it does not occur in the base version
+  of its file; only a new declared name is checked against the vocabulary.
+not: >-
+  A term, which names a concept. A word, which is one part of a declared name.
+terms:
+  - { term: declared name, status: preferred }
+implemented-by:
+  files: [scripts/lib/declared-names.mjs]
