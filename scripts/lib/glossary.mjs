@@ -132,6 +132,7 @@ export async function parseGlossary(files, treeId = null) {
       exemptPaths: configurationSource['exempt-paths'] ?? [],
       programmingLanguages: configurationSource['programming-languages'] ?? {},
       qualifiedHumanArchitects: configurationSource['qualified-human-architects'] ?? [],
+      advisoryMode: configurationSource['advisory-mode'] === true,
     },
   };
 }

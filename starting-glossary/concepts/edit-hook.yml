@@ -11,7 +11,8 @@ definition: >-
   finding and names the terminologist as the agent that writes the term proposal. It fetches the
   default branch at most once per fetch interval. When the glossary cannot be read, it allows the
   edit and returns a system message; when the script crashes, the edit goes through. It skips every
-  check when glossary/general-words.txt is absent on the default branch.
+  check when glossary/general-words.txt is absent on the default branch. In advisory mode it allows an
+  edit with findings and returns the same text as additional context.
 kind-of: claude-code-hook
 terms:
   - { term: edit hook, status: preferred }

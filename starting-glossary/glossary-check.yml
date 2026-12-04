@@ -1,3 +1,4 @@
 exempt-paths: ["**/Migrations/**"]
 programming-languages: {}
 qualified-human-architects: []
+advisory-mode: true

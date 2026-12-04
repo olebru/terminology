@@ -9,7 +9,8 @@ definition: >-
   finding, listing the first 25; on -a or --all; on a commit that mixes files under glossary/ with
   other files, where the Contextive file counts as a glossary file; and on a staged Contextive file
   that differs from the generated one. It skips every check when glossary/general-words.txt is absent
-  on the default branch.
+  on the default branch. In advisory mode it allows a commit with findings or with -a or --all and
+  returns them as additional context; the other two denials stay.
 kind-of: claude-code-hook
 terms:
   - { term: commit hook, status: preferred }

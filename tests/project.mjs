@@ -30,7 +30,12 @@ export function writeProjectFile(root, filePath, text) {
   writeFileSync(absolutePath, text);
 }
 
-export function createProject({ generalWords = testGeneralWords, files = {}, contexts = null } = {}) {
+export function glossaryCheckConfiguration(advisoryMode) {
+  const starting = readFileSync(path.join(startingGlossary, 'glossary-check.yml'), 'utf8');
+  return starting.replace(/^advisory-mode: .*$/m, `advisory-mode: ${advisoryMode}`);
+}
+
+export function createProject({ generalWords = testGeneralWords, files = {}, contexts = null, advisoryMode = false } = {}) {
   const folder = mkdtempSync(path.join(os.tmpdir(), 'terminology-project-'));
   const origin = path.join(folder, 'origin.git');
   const root = path.join(folder, 'project');
@@ -39,6 +44,7 @@ export function createProject({ generalWords = testGeneralWords, files = {}, con
   runGit(root, ['init', '--quiet', '--initial-branch=main']);
   runGit(root, ['remote', 'add', 'origin', origin]);
   cpSync(startingGlossary, path.join(root, 'glossary'), { recursive: true });
+  writeProjectFile(root, 'glossary/glossary-check.yml', glossaryCheckConfiguration(advisoryMode));
   if (contexts !== null) {
     writeProjectFile(root, 'glossary/contexts.yml', contexts);
   }

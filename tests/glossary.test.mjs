@@ -10,6 +10,7 @@ import {
   globToRegularExpression,
   implementingConcepts,
   isExemptPath,
+  parseGlossary,
   readGlossaryFromFolder,
   readGlossaryFromIndex,
   readGlossaryFromRef,
@@ -36,6 +37,14 @@ test('isExemptPath covers the always exempt paths and the configured ones', () =
   assert.ok(isExemptPath('package-lock.json', configuration));
   assert.ok(isExemptPath('src/Data/Migrations/0001.cs', configuration));
   assert.ok(!isExemptPath('src/Check.cs', configuration));
+});
+
+test('parseGlossary sets advisoryMode only for advisory-mode: true', async () => {
+  const advisoryMode = async text => (await parseGlossary(new Map([['glossary/glossary-check.yml', text]]))).configuration.advisoryMode;
+  assert.equal(await advisoryMode('advisory-mode: true\n'), true);
+  assert.equal(await advisoryMode('advisory-mode: false\n'), false);
+  assert.equal(await advisoryMode('advisory-mode: "true"\n'), false);
+  assert.equal(await advisoryMode('exempt-paths: []\n'), false);
 });
 
 test('glossaryAndOtherPaths counts the Contextive file as a glossary file', () => {

@@ -9,13 +9,35 @@ function writeOutput(output) {
   process.stdout.write(JSON.stringify(output) + '\n');
 }
 
+const findingTextLines = [
+  'A new declared name may contain only counted terms of the glossary, within their contexts, and the general words in glossary/general-words.txt, and an edit may not add a rejected word.',
+  'Use the approved term from the glossary, or start the terminologist with these findings: it writes a term proposal, and a qualified human architect approves it before code uses the word.',
+];
+
 export function findingReason(relativePath, findings, glossary) {
+  return [`The edit hook of terminology denied this edit of ${relativePath}:`, formatFindings(findings, glossary), ...findingTextLines].join('\n');
+}
+
+export function advisoryModeReason(relativePath, findings, glossary) {
   return [
-    `The edit hook of terminology denied this edit of ${relativePath}:`,
+    `The edit hook of terminology allowed this edit of ${relativePath} in advisory mode, with these findings:`,
     formatFindings(findings, glossary),
-    'A new declared name may contain only counted terms of the glossary, within their contexts, and the general words in glossary/general-words.txt, and an edit may not add a rejected word.',
-    'Use the approved term from the glossary, or start the terminologist with these findings: it writes a term proposal, and a qualified human architect approves it before code uses the word.',
+    ...findingTextLines,
+    'advisory-mode: true in glossary/glossary-check.yml on the default branch selects advisory mode; without it the edit hook denies an edit with findings.',
   ].join('\n');
+}
+
+export function findingOutput(relativePath, findings, glossary) {
+  if (glossary.configuration.advisoryMode) {
+    return { hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: advisoryModeReason(relativePath, findings, glossary) } };
+  }
+  return {
+    hookSpecificOutput: {
+      hookEventName: 'PreToolUse',
+      permissionDecision: 'deny',
+      permissionDecisionReason: findingReason(relativePath, findings, glossary),
+    },
+  };
 }
 
 async function main() {
@@ -36,13 +58,7 @@ async function main() {
   if (findings.length === 0) {
     return;
   }
-  writeOutput({
-    hookSpecificOutput: {
-      hookEventName: 'PreToolUse',
-      permissionDecision: 'deny',
-      permissionDecisionReason: findingReason(file.relativePath, findings, loaded.glossary),
-    },
-  });
+  writeOutput(findingOutput(file.relativePath, findings, loaded.glossary));
 }
 
 if (import.meta.main) {
