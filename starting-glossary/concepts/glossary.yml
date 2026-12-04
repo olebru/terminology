@@ -3,9 +3,9 @@ status: proposed
 contexts: [terminology]
 definition: >-
   The folder glossary/ with one file per concept in glossary/concepts/ and the contexts in
-  glossary/contexts.yml. Each concept file holds the definition of the concept, its terms with their
+  glossary/contexts.yml. Each concept file contains the definition of the concept, its terms with their
   status and the names that implement it. The Contextive file for editor hovers is generated from it.
-  The folder also holds the general words and the glossary check configuration.
+  The folder also contains the general words and the glossary check configuration.
 not: >-
   The vocabulary, which the glossary check derives from the terms and the general words.
 terms:
