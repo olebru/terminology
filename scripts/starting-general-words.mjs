@@ -68,9 +68,9 @@ export function reviewTable(words) {
 }
 
 export function writeGeneralWords(root, words) {
-  const file = path.join(root, generalWordsPath);
-  mkdirSync(path.dirname(file), { recursive: true });
-  writeFileSync(file, words.map(entry => entry.word).join('\n') + (words.length > 0 ? '\n' : ''));
+  const generalWordsFile = path.join(root, generalWordsPath);
+  mkdirSync(path.dirname(generalWordsFile), { recursive: true });
+  writeFileSync(generalWordsFile, words.map(entry => entry.word).join('\n') + (words.length > 0 ? '\n' : ''));
 }
 
 export function commitArgument(args, root) {

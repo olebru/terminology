@@ -26,7 +26,7 @@ test('marketplace.json is the marketplace olebru with the plugin at the reposito
   assert.deepEqual(marketplace.plugins.map(plugin => [plugin.name, plugin.source]), [['terminology', './']]);
 });
 
-test('vendor holds the yaml package with its ISC licence and no package.json is at the root', () => {
+test('vendor contains the yaml package with its ISC licence and no package.json is at the root', () => {
   const yamlPackage = readJson('vendor/yaml/package.json');
   assert.equal(yamlPackage.name, 'yaml');
   assert.equal(yamlPackage.license, 'ISC');
@@ -46,7 +46,7 @@ test('the terminologist is a project-neutral Claude Code agent', () => {
   assert.doesNotMatch(text, /\b(Ole|Glimt|he|him|his|she|her)\b/);
 });
 
-test('the starting glossary holds proposed concepts without an approved block', () => {
+test('the starting glossary contains proposed concepts without an approved block', () => {
   const folder = path.join(terminologyRoot, 'starting-glossary/concepts');
   for (const fileName of readdirSync(folder)) {
     const concept = parse(readFileSync(path.join(folder, fileName), 'utf8'));

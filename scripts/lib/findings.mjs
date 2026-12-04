@@ -25,8 +25,8 @@ function vocabularyFindings(filePath, before, after, glossary) {
     return [];
   }
   const generalWords = new Set(glossary.generalWords);
-  const terms = conceptsByTerm(glossary);
-  const termsInPath = conceptsByTerm({
+  const conceptsByTermInGlossary = conceptsByTerm(glossary);
+  const conceptsByTermInContexts = conceptsByTerm({
     ...glossary,
     concepts: glossary.concepts.map(concept => ({
       ...concept,
@@ -46,7 +46,7 @@ function vocabularyFindings(filePath, before, after, glossary) {
     const words = splitIntoWords(declared.name);
     for (let start = 0; start < words.length; ) {
       let end = words.length;
-      while (end > start + 1 && !terms.has(words.slice(start, end).join(' '))) {
+      while (end > start + 1 && !conceptsByTermInGlossary.has(words.slice(start, end).join(' '))) {
         end--;
       }
       const word = words.slice(start, end).join(' ');
@@ -56,19 +56,19 @@ function vocabularyFindings(filePath, before, after, glossary) {
         continue;
       }
       const finding = { path: filePath, line: isFileName ? 1 : lineAt(starts, declared.offset), word, name: declared.name };
-      const concepts = terms.get(word);
-      const conceptsInPath = termsInPath.get(word) ?? [];
+      const concepts = conceptsByTermInGlossary.get(word);
+      const conceptsInContexts = conceptsByTermInContexts.get(word) ?? [];
       if (concepts === undefined) {
         if (generalWords.has(word)) {
           continue;
         }
         finding.rule = wordOutsideTheVocabulary;
-      } else if (conceptsInPath.length === 0) {
+      } else if (conceptsInContexts.length === 0) {
         finding.rule = wordOutsideItsContexts;
         finding.concepts = concepts;
-      } else if (conceptsInPath.length > 1 && conceptsInPath.filter(id => implementingConcepts(glossary, declared.name).includes(id)).length !== 1) {
+      } else if (conceptsInContexts.length > 1 && conceptsInContexts.filter(id => implementingConcepts(glossary, declared.name).includes(id)).length !== 1) {
         finding.rule = ambiguousWord;
-        finding.concepts = conceptsInPath;
+        finding.concepts = conceptsInContexts;
       } else {
         continue;
       }
@@ -122,9 +122,9 @@ function occurrences(words, entries) {
 
 function rejectedOccurrences(text, rejected, preferredOrAdmitted) {
   const words = textWords(text);
-  const allowedSpans = occurrences(words, preferredOrAdmitted);
+  const preferredOrAdmittedSpans = occurrences(words, preferredOrAdmitted);
   return occurrences(words, rejected)
-    .filter(found => !allowedSpans.some(allowed => allowed.entry.concept.id !== found.entry.concept.id && allowed.start <= found.start && allowed.end >= found.end))
+    .filter(found => !preferredOrAdmittedSpans.some(allowed => allowed.entry.concept.id !== found.entry.concept.id && allowed.start <= found.start && allowed.end >= found.end))
     .map(found => ({ ...found, offset: words[found.start].offset }));
 }
 

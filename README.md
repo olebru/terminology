@@ -19,7 +19,7 @@ A project keeps its glossary in `glossary/`: one file per concept with its defin
 | adoption | `scripts/adopt.mjs` | Copies the starting glossary into `glossary/`, adds the context `terminology`, builds the starting general words and generates the Contextive file. |
 | starting glossary | `starting-glossary/` | The format README, the context `terminology`, the glossary check configuration and the concepts of the naming process with the status `proposed`. |
 
-The hooks read the glossary from `origin/<default branch>` and skip every check while `glossary/general-words.txt` is absent there. They need Node and Claude Code 2.1.295 or later.
+The hooks read the glossary from `origin/<default branch>` and skip every check while `glossary/general-words.txt` is absent there. They run on Node and require Claude Code 2.1.295 or later.
 
 ## Adoption
 

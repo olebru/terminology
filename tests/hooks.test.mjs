@@ -93,7 +93,7 @@ test('the edit hook allows the edit with a system message when the glossary cann
   assert.match(result.output.systemMessage, /cannot be resolved/);
 });
 
-test('the edit hook lets the edit through when the script fails', t => {
+test('the edit hook allows the edit when the script fails', t => {
   const project = createProject();
   t.after(project.remove);
   const result = runHook('edit-hook.mjs', project, 'not json');
