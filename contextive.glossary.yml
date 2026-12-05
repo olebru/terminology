@@ -43,6 +43,13 @@ contexts:
           "Status:": approved
           "Not:": A git hook.
           "Implemented by:": "files: hooks/hooks.json"
+      - name: code owners file
+        definition: "The CODEOWNERS file of the project: .github/CODEOWNERS, CODEOWNERS or docs/CODEOWNERS, the first that exists, else .github/CODEOWNERS. The code owners file script of the plugin replaces its lines for /glossary/, /contextive.glossary.yml and the path of the file itself with one line each that lists the logins under qualified-human-architects in the glossary check configuration, appended at the end, and keeps every other line. With no qualified human architects it writes none of these lines. The glossary check workflow fails when the lines in the committed file differ from the generated ones. With branch protection that requires a review from code owners, only a qualified human architect approves a glossary PR."
+        aliases:
+          - CODEOWNERS
+        meta:
+          "Concept:": code-owners-file
+          "Status:": approved
       - name: commit hook
         definition: The Claude Code hook that runs before a Bash tool call that runs git commit, with a timeout of 60 seconds; Claude Code blocks the command when the hook fails. It fetches the default branch on every run, and when the fetch fails it reads the last fetched default branch and returns a system message. It runs the glossary check on the staged files against HEAD and denies the commit on any finding, listing the first 25; on -a or --all; on a commit that mixes files under glossary/ with other files, where the Contextive file counts as a glossary file; and on a staged Contextive file that differs from the generated one. It skips every check when glossary/general-words.txt is absent on the default branch. In advisory mode it allows a commit with findings or with -a or --all and returns them as additional context; the other two denials stay.
         meta:
@@ -180,6 +187,13 @@ contexts:
           "Concept:": marketplace
           "Status:": approved
           "Implemented by:": "files: .claude-plugin/marketplace.json"
+      - name: migration
+        definition: "One run of the migrate.mjs script of the plugin in a project. It rewrites every concept file in glossary/concepts from the format of terminology 1.x to the format of 2.0: it renames kind-of to is-a, removes status, approved and questions, and writes retired with the date of the run for a concept whose status was retired. It prints each concept whose status was as-is or proposed, since merging the glossary PR approves it, and each removed question, so that the agent that ran it asks a qualified human architect about each. It then generates the Contextive file. A range whose base has a concept file of the 1.x format contains the migration, and the glossary check skips the mixed-files rule for it."
+        aliases:
+          - migrate
+        meta:
+          "Concept:": migration
+          "Status:": approved
       - name: plugin
         definition: "A Claude Code plugin: a folder with .claude-plugin/plugin.json that provides Claude Code agents, Claude Code hooks and scripts to the projects that enable it. terminology is a plugin."
         meta:
