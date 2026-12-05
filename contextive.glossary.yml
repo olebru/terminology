@@ -61,7 +61,7 @@ contexts:
           "Part of:": glossary
           "Implemented by:": "code: ambiguousWord, implementingConcepts; files: glossary/concepts, scripts/lib/glossary.mjs"
       - name: concept plan
-        definition: The list of every concept a task uses, changes or adds and every name it will add, each name with its concept and why the concept's definition fits the concrete thing. The terminologist writes it, a qualified human architect decides each of its open points through the AskUserQuestion tool before design or code, and the end review checks the change against it.
+        definition: "The list of every concept a task uses, changes or adds and every name it will add, each name with its concept, written by the terminologist as one glossary diff: the new and changed concept files, the new terms and the new general words, the content of one glossary PR. A qualified human architect reviews the diff in that PR and approves it by the merge, before design or code; only a real ambiguity becomes a question through the AskUserQuestion tool, at most one per concept. The end review checks the change against it."
         aliases:
           - naming plan
         meta:
@@ -191,11 +191,11 @@ contexts:
           "Concept:": qualified-human-architect
           "Implemented by:": "files: glossary/glossary-check.yml, .github/CODEOWNERS"
       - name: rejected word
-        definition: "A term with the status rejected or retired in a concept file: words that name the concept and must not be used for it. The editor hover shows the concept for it, and the glossary check reports it."
+        definition: "A term with the status rejected or retired in a concept file: a domain synonym that names the concept and must not be used for it. The editor hover shows the concept for it. The glossary check reports a new occurrence of it under the paths of the concept's contexts: in a file of a programming language only in declared names, comments and string literals, and in any other file in the whole text. An occurrence inside a preferred or admitted term of another concept, or inside an entry of the except list of the term, is skipped. A word that names a protocol, framework or language construct is described in not instead of being rejected."
         meta:
           "Concept:": rejected-word
           "Is a:": term
-          "Implemented by:": "code: rejectedWord, preferredOrAdmittedSpans; files: scripts/glossary-check.mjs"
+          "Implemented by:": "code: rejectedWord, preferredOrAdmittedSpans, skipSpans, skipEntries, declaredNameText; files: scripts/glossary-check.mjs, scripts/lib/findings.mjs"
       - name: session start hook
         definition: The Claude Code hook that runs when a Claude Code session starts or resumes. It starts a fetch of the default branch in the background and returns at once.
         meta:
@@ -203,10 +203,10 @@ contexts:
           "Is a:": claude-code-hook
           "Implemented by:": "files: hooks/hooks.json, scripts/session-start-hook.mjs"
       - name: starting general words
-        definition: "The first general words of a project, built once by the starting general words script of the plugin, which adoption runs, from the files at the commit of the default branch outside the exempt paths: the words of their declared names, each word once, without each word that is by itself a term of any concept or the regular plural of one, written to glossary/general-words.txt sorted with one word per line. The script prints a review table with each word, its count and its first path:line. Merging the first glossary PR of the project approves it."
+        definition: "The first general words of a project, built once by the starting general words script of the plugin, which adoption runs, from the files at the commit of the default branch outside the exempt paths: the words of their declared names, together with the words of the starting lists of the plugin in starting-general-words/: common.txt and the list of each programming language that the glossary check configuration names or the files use, or of every programming language when there are none. Each word appears once, without each word that is by itself a term of any concept or the regular plural of one, written to glossary/general-words.txt sorted with one word per line. The script prints a review table with each word, its count and its first path:line, or count 0 and the starting list for a word that only a list contains. Merging the first glossary PR of the project approves it."
         meta:
           "Concept:": starting-general-words
-          "Implemented by:": "code: startingGeneralWords, writeGeneralWords, oneWordTerms; files: scripts/starting-general-words.mjs, glossary/general-words.txt"
+          "Implemented by:": "code: startingGeneralWords, writeGeneralWords, oneWordTerms, languageListWords, startingListFolder; files: scripts/starting-general-words.mjs, glossary/general-words.txt, starting-general-words"
       - name: starting glossary
         definition: "The folder starting-glossary/ of the repository terminology: the format README, the context terminology, the glossary check configuration and the concept files of the naming process. Adoption copies it once into glossary/ of a new project and overwrites no existing file, and merging the first glossary PR of the project approves its concepts."
         meta:
@@ -227,12 +227,12 @@ contexts:
           "Part of:": concept
           "Implemented by:": "files: glossary/README.md, scripts/lib/glossary.mjs"
       - name: term proposal
-        definition: The request to a qualified human architect to approve one new or changed concept and its terms. The terminologist writes it, and the agent that started the terminologist asks a qualified human architect to decide on it through the AskUserQuestion tool of Claude Code, with the recommendation as the first option, before any design or code uses the concept. It holds the definition, the proposed terms, the words to reject, the cost of a later rename and a recommendation.
+        definition: "One new concept file in the glossary diff of a concept plan: the definition of the concept, its preferred and admitted terms, the words to reject and the general words it adds. The terminologist writes it, and its report gives one alternative at most and the cost of a later rename. A qualified human architect approves it by merging the glossary PR, before any design or code uses the concept."
         meta:
           "Concept:": term-proposal
           "Implemented by:": "files: agents/terminologist.md"
       - name: terminologist
-        definition: The Claude Code agent that keeps the glossary. It writes the concept plan of a task before any design or code, turns each ambiguity into a term proposal, returns each question for a qualified human architect to the agent that started it, which asks it through the AskUserQuestion tool, writes the decided concepts into a glossary PR and reviews a finished change for meaning and wording. It writes no open question into a file.
+        definition: The Claude Code agent that keeps the glossary. It writes the concept plan of a task before any design or code as one glossary diff, the content of one glossary PR, returns each real ambiguity as one question for a qualified human architect to the agent that started it, which asks it through the AskUserQuestion tool, and reviews a finished change for meaning and wording. It writes no open question into a file.
         meta:
           "Concept:": terminologist
           "Is a:": claude-agent

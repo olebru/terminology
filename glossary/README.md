@@ -82,6 +82,9 @@ A concept file contains decisions only. Every open question about a concept or a
 | `since` | for `retired` | The date the term was retired. |
 | `replaced-by` | for `retired` | The term to use instead. |
 | `note` | no | One sentence about the term, for example why it was rejected. |
+| `except` | no | For a `rejected` or `retired` term: the longer words that contain it and stay allowed, for example `response time` for a rejected `response`. |
+
+A rejected term is a domain synonym of the concept. The glossary check matches a new occurrence of it in declared names, comments and string literals of code files, and in the whole text of other files. A word that also names a protocol, framework or language construct, such as `request`, `response` or `user`, goes into `not` instead of being rejected.
 
 ## Relations
 
