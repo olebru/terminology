@@ -1,5 +1,4 @@
 id: default-branch
-status: proposed
 contexts: [terminology]
 definition: >-
   The branch that refs/remotes/origin/HEAD of a project points to. The edit hook and the commit hook

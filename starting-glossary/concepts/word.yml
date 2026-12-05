@@ -1,5 +1,4 @@
 id: word
-status: proposed
 contexts: [terminology]
 definition: >-
   One lowercase run of letters and digits. The glossary check splits a declared name into words on

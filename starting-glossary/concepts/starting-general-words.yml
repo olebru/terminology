@@ -1,13 +1,12 @@
 id: starting-general-words
-status: proposed
 contexts: [terminology]
 definition: >-
   The first general words of a project, built once by the starting general words script of the
   plugin, which adoption runs, from the files at the commit of the default branch outside the exempt
   paths: the words of their declared names, each word once, without each word that is by itself a
-  term of a concept in any status or the regular plural of one, written to glossary/general-words.txt
+  term of any concept or the regular plural of one, written to glossary/general-words.txt
   sorted with one word per line. The script prints a review table with each word, its count and its
-  first path:line. A qualified human architect approves it in the first glossary PR of the project.
+  first path:line. Merging the first glossary PR of the project approves it.
 terms:
   - { term: starting general words, status: preferred }
 implemented-by:

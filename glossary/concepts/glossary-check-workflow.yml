@@ -1,6 +1,4 @@
 id: glossary-check-workflow
-status: approved
-approved: { by: olebru, on: 2026-12-04, pr: null }
 contexts: [terminology]
 definition: >-
   The reusable GitHub Actions workflow .github/workflows/glossary-check.yml of the repository

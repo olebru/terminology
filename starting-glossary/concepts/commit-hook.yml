@@ -1,5 +1,4 @@
 id: commit-hook
-status: proposed
 contexts: [terminology]
 definition: >-
   The Claude Code hook that runs before a Bash tool call that runs git commit, with a timeout of 60
@@ -11,6 +10,6 @@ definition: >-
   that differs from the generated one. It skips every check when glossary/general-words.txt is absent
   on the default branch. In advisory mode it allows a commit with findings or with -a or --all and
   returns them as additional context; the other two denials stay.
-kind-of: claude-code-hook
+is-a: claude-code-hook
 terms:
   - { term: commit hook, status: preferred }

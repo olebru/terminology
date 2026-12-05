@@ -1,6 +1,4 @@
 id: word
-status: approved
-approved: { by: olebru, on: 2026-12-04, pr: 3 }
 contexts: [terminology]
 definition: >-
   One lowercase run of letters and digits. The glossary check splits a declared name into words on

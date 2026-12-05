@@ -1,5 +1,4 @@
 id: context
-status: proposed
 contexts: [terminology]
 definition: >-
   A part of a project whose files share one language: one entry of glossary/contexts.yml with an id,

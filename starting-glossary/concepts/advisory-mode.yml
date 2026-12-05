@@ -1,5 +1,4 @@
 id: advisory-mode
-status: proposed
 contexts: [terminology]
 definition: >-
   The setting advisory-mode: true in the glossary check configuration, for a project that bootstraps

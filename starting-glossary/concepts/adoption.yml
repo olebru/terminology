@@ -1,5 +1,4 @@
 id: adoption
-status: proposed
 contexts: [terminology]
 definition: >-
   One run of the adopt.mjs script of the plugin in a project. It copies the starting glossary into

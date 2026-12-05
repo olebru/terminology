@@ -1,5 +1,4 @@
 id: plugin
-status: proposed
 contexts: [terminology]
 definition: >-
   A Claude Code plugin: a folder with .claude-plugin/plugin.json that provides Claude Code agents,

@@ -1,5 +1,4 @@
 id: glossary
-status: proposed
 contexts: [terminology]
 definition: >-
   The folder glossary/ with one file per concept in glossary/concepts/ and the contexts in

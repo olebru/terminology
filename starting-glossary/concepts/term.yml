@@ -1,5 +1,4 @@
 id: term
-status: proposed
 contexts: [terminology]
 definition: >-
   One or more words that name a concept: one entry of the terms list of a concept file, in lowercase

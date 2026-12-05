@@ -1,11 +1,9 @@
 id: session-start-hook
-status: approved
-approved: { by: olebru, on: 2026-12-04, pr: null }
 contexts: [terminology]
 definition: >-
   The Claude Code hook that runs when a Claude Code session starts or resumes. It starts a fetch of
   the default branch in the background and returns at once.
-kind-of: claude-code-hook
+is-a: claude-code-hook
 terms:
   - { term: session start hook, status: preferred }
 implemented-by:

@@ -1,5 +1,4 @@
 id: general-word
-status: proposed
 contexts: [terminology]
 definition: >-
   A word that a new declared name may contain without naming a concept: one line of

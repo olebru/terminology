@@ -1,6 +1,4 @@
 id: general-word
-status: approved
-approved: { by: olebru, on: 2026-12-04, pr: 3 }
 contexts: [terminology]
 definition: >-
   A word that a new declared name may contain without naming a concept: one line of

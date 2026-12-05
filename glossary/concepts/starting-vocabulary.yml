@@ -1,6 +1,5 @@
 id: starting-vocabulary
-status: retired
-approved: { by: olebru, on: 2026-12-04, pr: 3 }
+retired: 2026-12-05
 contexts: [terminology]
 definition: >-
   The first vocabulary of a project, built once by the starting vocabulary script of the plugin from

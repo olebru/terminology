@@ -1,6 +1,4 @@
 id: glossary-cache
-status: approved
-approved: { by: olebru, on: 2026-12-04, pr: null }
 contexts: [terminology]
 definition: >-
   The parsed glossary, stored as JSON in the data folder of the plugin (CLAUDE_PLUGIN_DATA) under the

@@ -1,9 +1,8 @@
 id: rejected-word
-status: proposed
 contexts: [terminology]
 definition: >-
   A term with the status rejected or retired in a concept file: words that name the concept and must
   not be used for it. The editor hover shows the concept for it, and the glossary check reports it.
-kind-of: term
+is-a: term
 terms:
   - { term: rejected word, status: preferred }

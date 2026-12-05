@@ -1,5 +1,4 @@
 id: declared-name
-status: proposed
 contexts: [terminology]
 definition: >-
   An identifier that the code of a project declares: a namespace, type, enum member, member,

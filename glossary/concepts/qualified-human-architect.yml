@@ -1,12 +1,13 @@
 id: qualified-human-architect
-status: approved
-approved: { by: olebru, on: 2026-12-04, pr: null }
 contexts: [terminology]
 definition: >-
   A person whom a project names as entitled to discuss and approve concepts and terms. The project
   lists their GitHub logins under qualified-human-architects in the glossary check configuration,
-  and the approved block of a concept keeps the GitHub login of the one who approved it under by.
+  and the code owners file script writes them as the code owners of glossary/, so that with branch
+  protection that requires a review from code owners only they approve a glossary PR. The agent that
+  started the terminologist asks them each question of the terminologist through the AskUserQuestion
+  tool of Claude Code.
 terms:
   - { term: qualified human architect, status: preferred }
 implemented-by:
-  files: [glossary/glossary-check.yml]
+  files: [glossary/glossary-check.yml, .github/CODEOWNERS]

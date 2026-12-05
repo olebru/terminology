@@ -1,5 +1,4 @@
 id: glossary-check-workflow
-status: proposed
 contexts: [terminology]
 definition: >-
   The reusable GitHub Actions workflow .github/workflows/glossary-check.yml of the repository

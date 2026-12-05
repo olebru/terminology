@@ -1,5 +1,4 @@
 id: claude-code-hook
-status: proposed
 contexts: [terminology]
 definition: >-
   A command that Claude Code runs on an event. The plugin terminology registers three in

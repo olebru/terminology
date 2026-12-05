@@ -67,3 +67,14 @@ jobs:
             echo "::error file=contextive.glossary.yml::The committed contextive.glossary.yml differs from the one generated from glossary/. Run the contextive-file.mjs script of terminology and commit the result."
             exit 1
           fi
+
+      - name: Compare the code owners file with the generated one
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          if ! git cat-file -e "origin/${DEFAULT_BRANCH}:glossary/general-words.txt" 2>/dev/null; then
+            echo "glossary/general-words.txt is absent on origin/${DEFAULT_BRANCH}; the glossary check skips every check."
+            exit 0
+          fi
+          node .terminology/scripts/code-owners-file.mjs --check

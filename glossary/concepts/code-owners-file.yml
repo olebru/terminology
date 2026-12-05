@@ -1,6 +1,4 @@
 id: code-owners-file
-status: approved
-approved: { by: olebru, on: 2026-12-05, pr: null }
 contexts: [terminology]
 definition: >-
   The CODEOWNERS file of the project: .github/CODEOWNERS, CODEOWNERS or docs/CODEOWNERS, the first
@@ -14,3 +12,6 @@ definition: >-
 terms:
   - { term: code owners file, status: preferred }
   - { term: CODEOWNERS, status: admitted, use: docs }
+implemented-by:
+  code: [codeOwnersFile, codeOwnersFilePath, codeOwnersFilePaths, generatedCodeOwnersFile]
+  files: [scripts/code-owners-file.mjs, .github/CODEOWNERS]

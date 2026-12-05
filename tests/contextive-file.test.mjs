@@ -21,12 +21,12 @@ test('contextiveFile maps contexts and concepts to Contextive contexts and terms
   const claudeCodeAgent = context.terms.find(term => term.meta['Concept:'] === 'claude-agent');
   assert.equal(claudeCodeAgent.name, 'Claude Code agent');
   assert.deepEqual(claudeCodeAgent.aliases, ['agent', rejectedTerm('claude-agent')]);
-  assert.equal(claudeCodeAgent.meta['Status:'], 'approved');
+  assert.equal(claudeCodeAgent.meta['Status:'], undefined);
   assert.equal(claudeCodeAgent.meta['Rejected:'], rejectedTerm('claude-agent'));
   assert.match(claudeCodeAgent.meta['Implemented by:'], /^files: \.claude\/agents, agents\/terminologist\.md$/);
   assert.equal(claudeCodeAgent.examples, undefined);
   const commitHook = context.terms.find(term => term.meta['Concept:'] === 'commit-hook');
-  assert.equal(commitHook.meta['Kind of:'], 'claude-code-hook');
+  assert.equal(commitHook.meta['Is a:'], 'claude-code-hook');
 });
 
 test('contextiveFile is the same byte for byte for the same glossary', async () => {
@@ -42,5 +42,5 @@ test('contextive-file.mjs writes contextive.glossary.yml at the project root', t
   assert.equal(result.status, 0, result.stderr);
   const written = parse(readFileSync(path.join(project.root, 'contextive.glossary.yml'), 'utf8'));
   assert.equal(written.contexts[0].name, 'terminology');
-  assert.equal(written.contexts[0].terms.find(term => term.meta['Concept:'] === 'glossary').meta['Status:'], 'proposed');
+  assert.equal(written.contexts[0].terms.find(term => term.meta['Concept:'] === 'glossary').meta['Concept:'], 'glossary');
 });

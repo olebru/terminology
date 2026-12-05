@@ -1,6 +1,4 @@
 id: migration
-status: approved
-approved: { by: olebru, on: 2026-12-05, pr: null }
 contexts: [terminology]
 definition: >-
   One run of the migrate.mjs script of the plugin in a project. It rewrites every concept file in
@@ -14,3 +12,6 @@ definition: >-
 terms:
   - { term: migration, status: preferred }
   - { term: migrate, status: admitted, use: code }
+implemented-by:
+  code: [migrate, migrateConcept, migrationKeyNames, hasMigrationKey, rangeStartsBeforeMigration]
+  files: [scripts/migrate.mjs]

@@ -1,6 +1,4 @@
 id: declared-name
-status: approved
-approved: { by: olebru, on: 2026-12-04, pr: null }
 contexts: [terminology]
 definition: >-
   An identifier that the code of a project declares: a namespace, type, enum member, member,

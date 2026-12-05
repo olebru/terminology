@@ -1,6 +1,4 @@
 id: claude-code-hook
-status: approved
-approved: { by: olebru, on: 2026-12-04, pr: null }
 contexts: [terminology]
 definition: >-
   A command that Claude Code runs on an event. The plugin terminology registers three in

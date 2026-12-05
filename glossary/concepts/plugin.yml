@@ -1,6 +1,4 @@
 id: plugin
-status: approved
-approved: { by: olebru, on: 2026-12-04, pr: null }
 contexts: [terminology]
 definition: >-
   A Claude Code plugin: a folder with .claude-plugin/plugin.json that provides Claude Code agents,

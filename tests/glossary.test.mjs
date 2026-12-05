@@ -8,6 +8,7 @@ import {
   countedTerms,
   glossaryAndOtherPaths,
   globToRegularExpression,
+  hasMigrationKey,
   implementingConcepts,
   isExemptPath,
   parseGlossary,
@@ -56,6 +57,23 @@ test('glossaryAndOtherPaths counts the Contextive file as a glossary file', () =
   });
 });
 
+test('glossaryAndOtherPaths counts a code owners file as neither a glossary file nor another file', () => {
+  assert.equal(glossaryAndOtherPaths(['glossary/glossary-check.yml', '.github/CODEOWNERS']), null);
+  assert.equal(glossaryAndOtherPaths(['docs/CODEOWNERS', 'src/check.js']), null);
+  assert.deepEqual(glossaryAndOtherPaths(['glossary/glossary-check.yml', 'CODEOWNERS', 'src/check.js']), {
+    glossaryPaths: ['glossary/glossary-check.yml'],
+    otherPaths: ['src/check.js'],
+  });
+});
+
+test('hasMigrationKey matches a concept with status, approved, kind-of or questions', () => {
+  assert.equal(hasMigrationKey({ id: 'term', status: 'approved' }), true);
+  assert.equal(hasMigrationKey({ id: 'term', 'kind-of': 'concept' }), true);
+  assert.equal(hasMigrationKey({ id: 'term', questions: [] }), true);
+  assert.equal(hasMigrationKey({ id: 'term', 'is-a': 'concept', retired: '2026-12-05' }), false);
+  assert.equal(hasMigrationKey(null), false);
+});
+
 test('readGlossaryFromRef reads the glossary from the default branch and stores the glossary cache', async t => {
   const project = createProject();
   t.after(project.remove);
@@ -101,7 +119,7 @@ test('readGlossaryFromIndex reads the staged glossary', async t => {
 test('readGlossaryFromFolder reads the glossary of terminology itself', async () => {
   const glossary = await readGlossaryFromFolder(terminologyRoot);
   assert.ok(glossary.concepts.length >= 30);
-  assert.ok(glossary.concepts.every(concept => ['approved', 'retired'].includes(concept.status)));
+  assert.ok(glossary.concepts.every(concept => !('status' in concept) && !('approved' in concept) && !('kind-of' in concept)));
   assert.deepEqual(glossary.configuration.qualifiedHumanArchitects, ['olebru']);
 });
 
@@ -113,7 +131,6 @@ const glossaryWithContexts = {
   concepts: [
     {
       id: 'glossary-check',
-      status: 'approved',
       contexts: ['terminology'],
       terms: [
         { term: 'glossary check', status: 'preferred' },
@@ -126,14 +143,12 @@ const glossaryWithContexts = {
     },
     {
       id: 'entry',
-      status: 'approved',
       contexts: ['web'],
       terms: [{ term: 'entry', status: 'preferred' }],
       'implemented-by': { 'ui-text': { web: ['Entry list'] } },
     },
-    { id: 'box', status: 'approved', contexts: ['web'], terms: [{ term: 'box', status: 'preferred' }] },
-    { id: 'plan', status: 'proposed', contexts: ['terminology'], terms: [{ term: 'plan', status: 'preferred' }] },
-    { id: 'queue', status: 'as-is', contexts: ['terminology'], terms: [{ term: 'queue', status: 'preferred' }] },
+    { id: 'box', contexts: ['web'], terms: [{ term: 'box', status: 'preferred' }] },
+    { id: 'plan', retired: '2026-12-05', contexts: ['terminology'], terms: [{ term: 'plan', status: 'rejected' }] },
   ],
 };
 
@@ -143,7 +158,7 @@ test('contextsCoveringPath returns the ids of the contexts whose paths match', (
   assert.deepEqual(contextsCoveringPath(glossaryWithContexts, 'docs/index.md'), []);
 });
 
-test('countedTerms returns the preferred terms and the admitted terms without use or with use code of approved concepts', () => {
+test('countedTerms returns the preferred terms and the admitted terms without use or with use code of the concepts that are not retired', () => {
   assert.deepEqual(
     countedTerms(glossaryWithContexts).map(entry => [entry.concept.id, entry.term.term, entry.words]),
     [
@@ -164,7 +179,6 @@ test('conceptsByTerm maps each counted term and the regular plural of its last w
   assert.deepEqual(terms.get('boxes'), ['box']);
   assert.equal(terms.has('check run'), false);
   assert.equal(terms.has('plan'), false);
-  assert.equal(terms.has('queue'), false);
   assert.equal(terms.has('lint'), false);
 });
 
