@@ -1,0 +1,16 @@
+id: migration
+status: approved
+approved: { by: olebru, on: 2026-12-05, pr: null }
+contexts: [terminology]
+definition: >-
+  One run of the migrate.mjs script of the plugin in a project. It rewrites every concept file in
+  glossary/concepts from the format of terminology 1.x to the format of 2.0: it renames kind-of to
+  is-a, removes status, approved and questions, and writes retired with the date of the run for a
+  concept whose status was retired. It prints each concept whose status was as-is or proposed, since
+  merging the glossary PR approves it, and each removed question, so that the agent that ran it asks
+  a qualified human architect about each. It then generates the Contextive file. A range whose base
+  has a concept file of the 1.x format contains the migration, and the glossary check skips the
+  mixed-files rule for it.
+terms:
+  - { term: migration, status: preferred }
+  - { term: migrate, status: admitted, use: code }
