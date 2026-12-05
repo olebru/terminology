@@ -1,8 +1,13 @@
 id: rejected-word
 contexts: [terminology]
 definition: >-
-  A term with the status rejected or retired in a concept file: words that name the concept and must
-  not be used for it. The editor hover shows the concept for it, and the glossary check reports it.
+  A term with the status rejected or retired in a concept file: a domain synonym that names the
+  concept and must not be used for it. The editor hover shows the concept for it. The glossary check
+  reports a new occurrence of it under the paths of the concept's contexts: in a file of a
+  programming language only in declared names, comments and string literals, and in any other file
+  in the whole text. An occurrence inside a preferred or admitted term of another concept, or inside
+  an entry of the except list of the term, is skipped. A word that names a protocol, framework or
+  language construct is described in not instead of being rejected.
 is-a: term
 terms:
   - { term: rejected word, status: preferred }
