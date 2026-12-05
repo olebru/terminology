@@ -3,12 +3,16 @@ contexts: [terminology]
 definition: >-
   The first general words of a project, built once by the starting general words script of the
   plugin, which adoption runs, from the files at the commit of the default branch outside the exempt
-  paths: the words of their declared names, each word once, without each word that is by itself a
-  term of any concept or the regular plural of one, written to glossary/general-words.txt
-  sorted with one word per line. The script prints a review table with each word, its count and its
-  first path:line. Merging the first glossary PR of the project approves it.
+  paths: the words of their declared names, together with the words of the starting lists of the
+  plugin in starting-general-words/: common.txt and the list of each programming language that the
+  glossary check configuration names or the files use, or of every programming language when there
+  are none. Each word appears once, without each word that is by itself a term of any concept or the
+  regular plural of one, written to glossary/general-words.txt sorted with one word per line. The
+  script prints a review table with each word, its count and its first path:line, or count 0 and the
+  starting list for a word that only a list contains. Merging the first glossary PR of the project
+  approves it.
 terms:
   - { term: starting general words, status: preferred }
 implemented-by:
-  code: [startingGeneralWords, writeGeneralWords, oneWordTerms]
-  files: [scripts/starting-general-words.mjs, glossary/general-words.txt]
+  code: [startingGeneralWords, writeGeneralWords, oneWordTerms, languageListWords, startingListFolder]
+  files: [scripts/starting-general-words.mjs, glossary/general-words.txt, starting-general-words]
