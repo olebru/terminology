@@ -1,0 +1,8 @@
+dir
+echo
+env
+exit
+script
+tmp
+usage
+var

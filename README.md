@@ -17,7 +17,7 @@ A project keeps its glossary in `glossary/`: one file per concept with its defin
 | Contextive file | `scripts/contextive-file.mjs` | Generates `contextive.glossary.yml` from the glossary for editor hovers. |
 | code owners file | `scripts/code-owners-file.mjs` | Writes the lines of the CODEOWNERS file for `/glossary/`, `/contextive.glossary.yml` and the file itself from `qualified-human-architects`, and keeps every other line. `--check` exits 1 when the committed lines differ. |
 | migration | `scripts/migrate.mjs` | Rewrites the concept files of a 1.x glossary into the 2.0 format and prints what the qualified human architects must decide. |
-| starting general words | `scripts/starting-general-words.mjs` | Builds `glossary/general-words.txt` from the declared names of the default branch, without the words that are terms in the glossary, and prints a review table. |
+| starting general words | `scripts/starting-general-words.mjs` | Builds `glossary/general-words.txt` from the declared names of the default branch and the starting lists in `starting-general-words/` (the common list and one per programming language in use, or all of them for a project without code), without the words that are terms in the glossary, and prints a review table with the source of each word. |
 | adoption | `scripts/adopt.mjs` | Copies the starting glossary into `glossary/`, adds the context `terminology`, builds the starting general words and generates the Contextive file. |
 | starting glossary | `starting-glossary/` | The format README, the context `terminology`, the glossary check configuration and the concepts of the naming process. |
 

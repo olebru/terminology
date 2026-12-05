@@ -1,0 +1,8 @@
+component
+form
+layout
+model
+page
+parameter
+render
+view

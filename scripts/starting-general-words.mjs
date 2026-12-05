@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { declaredNames, programmingLanguageOf } from './lib/declared-names.mjs';
+import { fileURLToPath } from 'node:url';
+import { builtInExtensionMap, declaredNames, programmingLanguageOf } from './lib/declared-names.mjs';
 import { defaultBranch, git, readObjects, repositoryRoot } from './lib/default-branch.mjs';
 import { generalWordsPath, isExemptPath, readGlossaryFromFolder } from './lib/glossary.mjs';
 import { lineAt, lineStarts, regularPlural, splitIntoWords, termWords } from './lib/words.mjs';
@@ -57,7 +58,32 @@ export function startingGeneralWords(root, commit, glossary) {
       }
     }
   }
+  const languageNames = new Set([...Object.keys(glossary.configuration.programmingLanguages ?? {}), ...entries.map(entry => entry.language)]);
+  for (const listEntry of languageListWords(languageNames)) {
+    if (!terms.has(listEntry.word) && !words.has(listEntry.word)) {
+      words.set(listEntry.word, listEntry);
+    }
+  }
   return [...words.values()].sort((first, second) => (first.word < second.word ? -1 : first.word > second.word ? 1 : 0));
+}
+
+export const startingListFolder = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'starting-general-words');
+
+export function languageListWords(languageNames) {
+  const listNames = ['common', ...(languageNames.size > 0 ? [...languageNames] : Object.keys(builtInExtensionMap)).filter(language => language in builtInExtensionMap).sort()];
+  const words = [];
+  for (const listName of listNames) {
+    const listPath = path.join(startingListFolder, listName + '.txt');
+    if (!existsSync(listPath)) {
+      continue;
+    }
+    for (const word of readFileSync(listPath, 'utf8').split('\n').map(line => line.trim()).filter(line => line.length > 0)) {
+      if (!words.some(entry => entry.word === word)) {
+        words.push({ word, count: 0, first: 'starting-general-words/' + listName + '.txt' });
+      }
+    }
+  }
+  return words;
 }
 
 export function reviewTable(words) {
