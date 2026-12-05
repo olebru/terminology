@@ -40,7 +40,7 @@ One concept per proposal:
 
 - The concept, defined by what the code will do with it.
 - The proposed preferred term, and the admitted terms for UI text when they differ.
-- The words to reject, and why. A rejected word is a domain synonym of the concept. Never reject a word that names a protocol, a framework or a language construct, such as request, response, user, client, message, handler or session: the glossary check matches rejected words in the whole text of every file under the concept's contexts, so it would report every HTTP response, every identity provider user and every log text that contains the word.
+- The words to reject, and why. A rejected word is a domain synonym of the concept. When a word also names a protocol, a framework or a language construct, such as request, response, user, client, message, handler or session, describe the difference in `not` instead of rejecting it: the glossary check matches rejected words throughout the files under the concept's contexts, so it would report every HTTP response, every identity provider user and every log text that contains the word.
 - The words the proposal adds to the general words.
 - One alternative at most, with why it is worse.
 - What a later rename would cost: a published JSON field, a route, a stored rule, a database column, a setting.
