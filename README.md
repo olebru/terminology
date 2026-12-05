@@ -8,7 +8,7 @@ A project keeps its glossary in `glossary/`: one file per concept with its defin
 
 | Part | Path | What it does |
 | --- | --- | --- |
-| terminologist | `agents/terminologist.md` | The Claude Code agent that writes the concept plan of a task, turns each ambiguity into a term proposal, writes decided concepts into a glossary PR and runs the end review of a change. Its report ends with a block of questions, which the agent that started it asks the user through the AskUserQuestion tool. |
+| terminologist | `agents/terminologist.md` | The Claude Code agent that writes the concept plan of a task as one glossary diff, the content of one glossary PR that a qualified human architect reviews and merges, and runs the end review of a change. Only a real ambiguity becomes a question, at most one per concept, in a block at the end of its report, which the agent that started it asks the user through the AskUserQuestion tool. |
 | session start hook | `scripts/session-start-hook.mjs` | Starts a fetch of the default branch in the background when a session starts or resumes. |
 | edit hook | `scripts/edit-hook.mjs` | Runs the glossary check on an Edit or Write tool call and denies it on a finding. Fetches the default branch at most once per fetch interval of five minutes. |
 | commit hook | `scripts/commit-hook.mjs` | Runs the glossary check on the staged files of a `git commit` and denies it on a finding, on `-a` or `--all`, on a commit that mixes `glossary/` with other files, and on a staged Contextive file that differs from the generated one. |
