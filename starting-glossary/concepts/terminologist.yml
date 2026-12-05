@@ -1,11 +1,11 @@
 id: terminologist
 contexts: [terminology]
 definition: >-
-  The Claude Code agent that edits the files in glossary/. It writes the concept plan of a task before any
-  design or code, turns each ambiguity into a term proposal, returns each question for a qualified human
-  architect to the agent that started it, which asks it through the AskUserQuestion tool, writes the
-  decided concepts into a glossary PR and reviews a finished change for meaning and wording. It
-  writes no open question into a file.
+  The Claude Code agent that edits the files in glossary/. It writes the concept plan of a task before any design or code as
+  one glossary diff, the content of one glossary PR, returns each real ambiguity as one question for
+  a qualified human architect to the agent that started it, which asks it through the
+  AskUserQuestion tool, and reviews a finished change for meaning and wording. It writes no open
+  question into a file.
 is-a: claude-agent
 terms:
   - { term: terminologist, status: preferred }

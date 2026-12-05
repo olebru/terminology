@@ -1,10 +1,10 @@
 id: term-proposal
 contexts: [terminology]
 definition: >-
-  The request to a qualified human architect to approve one new or changed concept and its terms.
-  The terminologist writes it, and the agent that started the terminologist asks a qualified human
-  architect to decide on it through the AskUserQuestion tool of Claude Code, with the recommendation
-  as the first option, before any design or code uses the concept. It contains the definition, the proposed
-  terms, the words to reject, the cost of a later rename and a recommendation.
+  One new concept file in the glossary diff of a concept plan: the definition of the concept, its
+  preferred and admitted terms, the words to reject and the general words it adds. The terminologist
+  writes it, and its report gives one alternative at most and the cost of a later rename. A qualified
+  human architect approves it by merging the glossary PR, before any design or code uses the
+  concept.
 terms:
   - { term: term proposal, status: preferred }
