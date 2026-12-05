@@ -87,6 +87,33 @@ test('a rejected word in a camel case name is found', () => {
   assert.ok(findings.some(finding => finding.rule === rejectedWord && finding.concept === 'concept-plan'));
 });
 
+const textConcept = {
+  id: 'reply',
+  contexts: ['terminology'],
+  terms: [
+    { term: 'reply', status: 'preferred' },
+    { term: 'response', status: 'rejected', except: ['response time'] },
+  ],
+};
+
+test('a rejected word in a code file is found in new declared names, comments and string literals, not in references', () => {
+  const glossary = glossaryWith([textConcept]);
+  assert.deepEqual(findingsForFile('src/check.js', '', 'const text = await client.send(new HttpResponseMessage());\n', glossary).filter(finding => finding.rule === rejectedWord), []);
+  const findings = findingsForFile('src/check.js', '', 'const response = 1;\n// the response\nlog("a response");\n', glossary).filter(finding => finding.rule === rejectedWord);
+  assert.deepEqual(findings.map(finding => finding.line), [1, 2, 3]);
+});
+
+test('a rejected word in a file outside the programming languages is found in the whole text', () => {
+  const findings = findingsForFile('docs/check.md', '', 'Send the HttpResponseMessage.\n', glossaryWith([textConcept]));
+  assert.deepEqual(findings.map(finding => [finding.rule, finding.word]), [[rejectedWord, 'response']]);
+});
+
+test('a rejected word inside an except entry of its term is skipped', () => {
+  const glossary = glossaryWith([textConcept]);
+  assert.deepEqual(findingsForFile('docs/check.md', '', 'The response time.\n', glossary), []);
+  assert.deepEqual(findingsForFile('docs/check.md', '', 'The response.\n', glossary).map(finding => finding.word), ['response']);
+});
+
 test('a retired term names the term that replaces it', () => {
   const retired = {
     id: 'glossary',

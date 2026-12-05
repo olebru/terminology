@@ -1,4 +1,4 @@
-import { declaredNames, programmingLanguageOf } from './declared-names.mjs';
+import { declaredNames, hideCommentsAndStringLiterals, programmingLanguageOf } from './declared-names.mjs';
 import { conceptsByTerm, implementingConcepts, preferredTerm, termAppliesToPath } from './glossary.mjs';
 import { lineAt, lineStarts, splitIntoWords, termWords, textWords } from './words.mjs';
 
@@ -120,12 +120,40 @@ function occurrences(words, entries) {
   return found;
 }
 
+function skipEntries(rejected) {
+  return rejected.flatMap(entry =>
+    [].concat(entry.term.except ?? []).map(text => ({ ...entry, words: termWords(String(text)), rejectedEntry: entry })).filter(skip => skip.words.length > 0),
+  );
+}
+
 function rejectedOccurrences(text, rejected, preferredOrAdmitted) {
   const words = textWords(text);
   const preferredOrAdmittedSpans = occurrences(words, preferredOrAdmitted);
+  const skipSpans = occurrences(words, skipEntries(rejected));
   return occurrences(words, rejected)
     .filter(found => !preferredOrAdmittedSpans.some(allowed => allowed.entry.concept.id !== found.entry.concept.id && allowed.start <= found.start && allowed.end >= found.end))
+    .filter(found => !skipSpans.some(skip => skip.entry.rejectedEntry === found.entry && skip.start <= found.start && skip.end >= found.end))
     .map(found => ({ ...found, offset: words[found.start].offset }));
+}
+
+export function declaredNameText(text, filePath, glossary) {
+  const language = programmingLanguageOf(filePath, glossary.configuration);
+  if (text === null || language === null || language === 'razor') {
+    return text;
+  }
+  const hidden = hideCommentsAndStringLiterals(text, language);
+  const characters = text.split('');
+  for (let index = 0; index < characters.length; index++) {
+    if (hidden[index] === text[index] && text[index] !== '\n') {
+      characters[index] = ' ';
+    }
+  }
+  for (const declared of declaredNames(text, filePath, language)) {
+    for (let index = declared.offset; declared.offset >= 0 && index < declared.offset + declared.name.length; index++) {
+      characters[index] = text[index];
+    }
+  }
+  return characters.join('');
 }
 
 function replacementTerm(concept, term) {
@@ -137,12 +165,12 @@ function rejectedWordFindings(filePath, before, after, glossary) {
   if (rejected.length === 0) {
     return [];
   }
-  const afterOccurrences = rejectedOccurrences(after, rejected, preferredOrAdmitted);
+  const afterOccurrences = rejectedOccurrences(declaredNameText(after, filePath, glossary), rejected, preferredOrAdmitted);
   if (afterOccurrences.length === 0) {
     return [];
   }
   const baseLines = new Set((before ?? '').split('\n').map(line => line.trim()));
-  const baseCount = before === null ? 0 : rejectedOccurrences(before, rejected, preferredOrAdmitted).length;
+  const baseCount = before === null ? 0 : rejectedOccurrences(declaredNameText(before, filePath, glossary), rejected, preferredOrAdmitted).length;
   if (afterOccurrences.length <= baseCount) {
     return [];
   }
