@@ -37,17 +37,17 @@ function implementedByText(implementedBy) {
 }
 
 function conceptMeta(concept) {
-  const meta = { 'Concept:': concept.id, 'Status:': concept.status };
+  const meta = { 'Concept:': concept.id };
   const rejected = termsWithStatus(concept, ['rejected']);
   const retired = termsWithStatus(concept, ['retired']);
   const entries = [
     ['Not:', concept.not ? plainText(concept.not) : null],
-    ['Kind of:', concept['kind-of'] ?? null],
+    ['Retired on:', concept.retired ?? null],
+    ['Is a:', concept['is-a'] ?? null],
     ['Part of:', concept['part-of'] ?? null],
     ['Rejected:', rejected.length > 0 ? rejected.join(', ') : null],
     ['Retired:', retired.length > 0 ? retired.join(', ') : null],
     ['Implemented by:', concept['implemented-by'] ? implementedByText(concept['implemented-by']) : null],
-    ['Questions:', concept.questions?.length ? concept.questions.map(entry => plainText(entry.question ?? entry)).join(' ') : null],
   ];
   for (const [key, value] of entries) {
     if (value !== null) {

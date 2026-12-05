@@ -1,6 +1,4 @@
 id: glossary-check-configuration
-status: approved
-approved: { by: olebru, on: 2026-12-04, pr: null }
 contexts: [terminology]
 definition: >-
   The file glossary/glossary-check.yml with the keys exempt-paths, programming-languages,

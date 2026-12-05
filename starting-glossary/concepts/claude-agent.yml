@@ -1,5 +1,4 @@
 id: claude-agent
-status: proposed
 contexts: [terminology]
 definition: >-
   A Claude Code subagent: a Markdown file in .claude/agents of the project, or one a plugin provides,

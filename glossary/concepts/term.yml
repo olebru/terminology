@@ -1,6 +1,4 @@
 id: term
-status: approved
-approved: { by: olebru, on: 2026-12-04, pr: null }
 contexts: [terminology]
 definition: >-
   One or more words that name a concept: one entry of the terms list of a concept file, in lowercase

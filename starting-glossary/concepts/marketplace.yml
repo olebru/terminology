@@ -1,5 +1,4 @@
 id: marketplace
-status: proposed
 contexts: [terminology]
 definition: >-
   A catalogue of Claude Code plugins that a project adds to Claude Code before it installs a plugin

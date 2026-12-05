@@ -145,7 +145,7 @@ export async function commitFindings(root, args, glossary) {
   const mixed = glossaryAndOtherPaths(paths);
   if (mixed !== null) {
     glossaryPrFindings.push(
-      'A commit that changes glossary/ changes only files under glossary/ and contextive.glossary.yml, so that the glossary PR contains glossary files only. This commit also changes: ' +
+      'A commit that changes glossary/ changes only files under glossary/, contextive.glossary.yml and the code owners file, so that the glossary PR contains glossary files only. This commit also changes: ' +
         mixed.otherPaths.join(', '),
     );
   }
@@ -157,7 +157,7 @@ export async function commitFindings(root, args, glossary) {
     checkFindings.push(
       'The glossary check reports these findings in the staged files:\n' +
         formatFindings(stagedFindings, glossary, findingLimit) +
-        '\nUse the approved terms from the glossary, or start the terminologist with these findings: it writes a term proposal, and a qualified human architect approves it before code uses the word.',
+        '\nUse the approved terms from the glossary, or start the terminologist with these findings: it returns a term proposal as a question; ask the user every question of its report through the AskUserQuestion tool, and code uses the word only after a qualified human architect merges the glossary PR.',
     );
   }
   return { glossaryPrFindings, checkFindings };

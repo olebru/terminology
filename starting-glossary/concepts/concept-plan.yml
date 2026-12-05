@@ -1,10 +1,10 @@
 id: concept-plan
-status: proposed
 contexts: [terminology]
 definition: >-
   The list of every concept a task uses, changes or adds and every name it will add, each name with
   its concept and why the concept's definition fits the concrete thing. The terminologist writes it,
-  a qualified human architect approves it before design or code, and the end review checks the
+  a qualified human architect decides each of its open points through the AskUserQuestion tool
+  before design or code, and the end review checks the
   change against it.
 terms:
   - { term: concept plan, status: preferred }

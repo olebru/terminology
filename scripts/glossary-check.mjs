@@ -11,7 +11,7 @@ import {
   repositoryRoot,
 } from './lib/default-branch.mjs';
 import { findingsForFile, formatFindings } from './lib/findings.mjs';
-import { generalWordsPath, glossaryAndOtherPaths, isExemptPath, readGlossaryFromRef } from './lib/glossary.mjs';
+import { generalWordsPath, glossaryAndOtherPaths, hasMigrationKey, isExemptPath, readGlossaryFromRef } from './lib/glossary.mjs';
 
 export async function loadGlossary(root, { fetch = 'none', glossaryRef = null, fetchTimeoutMilliseconds } = {}) {
   if (glossaryRef !== null) {
@@ -133,6 +133,11 @@ export function rangeStartsBeforeAdoption(root, base) {
   return gitOrNull(root, ['cat-file', '-e', `${base}:${generalWordsPath}`]) === null;
 }
 
+export async function rangeStartsBeforeMigration(root, base) {
+  const result = await readGlossaryFromRef(root, base, null);
+  return result.readable && result.glossary !== null && result.glossary.concepts.some(hasMigrationKey);
+}
+
 export function checkAll(root, glossary) {
   const paths = splitNullTerminated(git(root, ['ls-files', '-z', '--cached', '--others', '--exclude-standard']));
   const findings = [];
@@ -207,6 +212,9 @@ async function main(args) {
     if (rangeStartsBeforeAdoption(root, base)) {
       console.log(`${generalWordsPath} is absent on ${base}, so the range contains the adoption and may change glossary/ together with other files.`);
       result.adoption = true;
+    } else if (await rangeStartsBeforeMigration(root, base)) {
+      console.log(`${base} has a concept file in the format of terminology 1.x, so the range contains the migration and may change glossary/ together with other files.`);
+      result.migration = true;
     }
   } else {
     result = checkAll(root, loaded.glossary);
@@ -217,10 +225,10 @@ async function main(args) {
     console.log(formatFindings(result.findings, loaded.glossary));
     failed = !advisoryMode;
   }
-  const mixed = (mode === '--staged' || mode === '--range') && !result.adoption ? glossaryAndOtherPaths(result.paths) : null;
+  const mixed = (mode === '--staged' || mode === '--range') && !result.adoption && !result.migration ? glossaryAndOtherPaths(result.paths) : null;
   if (mixed !== null) {
     console.log(
-      'A change that touches glossary/ changes only files under glossary/ and contextive.glossary.yml; it also changes: ' + mixed.otherPaths.join(', '),
+      'A change that touches glossary/ changes only files under glossary/, contextive.glossary.yml and the code owners file; it also changes: ' + mixed.otherPaths.join(', '),
     );
     failed = true;
   }

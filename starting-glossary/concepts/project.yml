@@ -1,5 +1,4 @@
 id: project
-status: proposed
 contexts: [terminology]
 definition: >-
   A repository that installs the plugin terminology and contains its own glossary in glossary/. Its

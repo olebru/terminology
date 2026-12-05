@@ -1,6 +1,4 @@
 id: contextive-file
-status: approved
-approved: { by: olebru, on: 2026-12-04, pr: null }
 contexts: [terminology]
 definition: >-
   The file contextive.glossary.yml at the project root, generated from the glossary by the Contextive

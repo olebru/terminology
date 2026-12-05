@@ -1,6 +1,4 @@
 id: adoption
-status: approved
-approved: { by: olebru, on: 2026-12-04, pr: 3 }
 contexts: [terminology]
 definition: >-
   One run of the adopt.mjs script of the plugin in a project. It copies the starting glossary into

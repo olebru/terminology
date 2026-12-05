@@ -94,7 +94,7 @@ function termsForPath(glossary, filePath) {
       const entry = { concept, term, words };
       if (term.status === 'rejected' || term.status === 'retired') {
         rejected.push(entry);
-      } else if (concept.status !== 'retired' && (term.status === 'preferred' || term.status === 'admitted')) {
+      } else if (!concept.retired && (term.status === 'preferred' || term.status === 'admitted')) {
         preferredOrAdmitted.push(entry);
       }
     }

@@ -1,5 +1,4 @@
 id: glossary-check-configuration
-status: proposed
 contexts: [terminology]
 definition: >-
   The file glossary/glossary-check.yml with the keys exempt-paths, programming-languages,

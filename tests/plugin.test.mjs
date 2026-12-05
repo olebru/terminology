@@ -46,22 +46,24 @@ test('the terminologist is a project-neutral Claude Code agent', () => {
   assert.doesNotMatch(text, /\b(Ole|Glimt|he|him|his|she|her)\b/);
 });
 
-test('the starting glossary contains proposed concepts without an approved block', () => {
+test('the starting glossary contains concepts in the format of terminology 2.0', () => {
   const folder = path.join(terminologyRoot, 'starting-glossary/concepts');
   for (const fileName of readdirSync(folder)) {
     const concept = parse(readFileSync(path.join(folder, fileName), 'utf8'));
     assert.equal(concept.id + '.yml', fileName);
-    assert.equal(concept.status, 'proposed', fileName);
+    assert.equal(concept.status, undefined, fileName);
     assert.equal(concept.approved, undefined, fileName);
+    assert.equal(concept['kind-of'], undefined, fileName);
+    assert.equal(concept.retired, undefined, fileName);
   }
 });
 
-test('the one-word terms of the starting glossary are glossary, terminologist, terminology, vocabulary and the rejected term of claude-agent', () => {
+test('the one-word terms of the starting glossary are CODEOWNERS, glossary, terminologist, terminology, vocabulary and the rejected term of claude-agent', () => {
   const folder = path.join(terminologyRoot, 'starting-glossary/concepts');
   const oneWordTerms = readdirSync(folder)
     .flatMap(fileName => parse(readFileSync(path.join(folder, fileName), 'utf8')).terms)
     .map(term => term.term)
     .filter(term => !term.includes(' '))
     .sort();
-  assert.deepEqual(oneWordTerms, ['glossary', rejectedTerm('claude-agent'), 'terminologist', 'terminology', 'vocabulary'].sort());
+  assert.deepEqual(oneWordTerms, ['CODEOWNERS', 'glossary', rejectedTerm('claude-agent'), 'terminologist', 'terminology', 'vocabulary'].sort());
 });

@@ -8,6 +8,8 @@ export const generalWordsPath = 'glossary/general-words.txt';
 export const contextsPath = 'glossary/contexts.yml';
 export const glossaryCheckConfigurationPath = 'glossary/glossary-check.yml';
 export const contextiveFilePath = 'contextive.glossary.yml';
+export const codeOwnersFilePaths = ['.github/CODEOWNERS', 'CODEOWNERS', 'docs/CODEOWNERS'];
+export const migrationKeyNames = ['status', 'approved', 'kind-of', 'questions'];
 
 export const alwaysExemptPaths = [
   'glossary/**',
@@ -94,8 +96,12 @@ export function isGlossaryPath(filePath) {
 
 export function glossaryAndOtherPaths(paths) {
   const glossaryPaths = paths.filter(isGlossaryPath);
-  const otherPaths = paths.filter(filePath => !isGlossaryPath(filePath));
+  const otherPaths = paths.filter(filePath => !isGlossaryPath(filePath) && !codeOwnersFilePaths.includes(filePath));
   return glossaryPaths.length > 0 && otherPaths.length > 0 ? { glossaryPaths, otherPaths } : null;
+}
+
+export function hasMigrationKey(concept) {
+  return concept !== null && typeof concept === 'object' && migrationKeyNames.some(key => key in concept);
 }
 
 async function yamlParse(text) {
@@ -293,7 +299,7 @@ export function implementingConcepts(glossary, declaredName) {
 
 export function countedTerms(glossary) {
   return glossary.concepts
-    .filter(concept => concept.status === 'approved')
+    .filter(concept => !concept.retired)
     .flatMap(concept =>
       (concept.terms ?? [])
         .filter(term => term.status === 'preferred' || (term.status === 'admitted' && (term.use === undefined || term.use === 'code')))

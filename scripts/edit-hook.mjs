@@ -11,7 +11,7 @@ function writeOutput(output) {
 
 const findingTextLines = [
   'A new declared name may contain only counted terms of the glossary, within their contexts, and the general words in glossary/general-words.txt, and an edit may not add a rejected word.',
-  'Use the approved term from the glossary, or start the terminologist with these findings: it writes a term proposal, and a qualified human architect approves it before code uses the word.',
+  'Use the approved term from the glossary, or start the terminologist with these findings: it returns a term proposal as a question; ask the user every question of its report through the AskUserQuestion tool, and code uses the word only after a qualified human architect merges the glossary PR.',
 ];
 
 export function findingReason(relativePath, findings, glossary) {

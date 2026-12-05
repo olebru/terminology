@@ -1,6 +1,4 @@
 id: context
-status: approved
-approved: { by: olebru, on: 2026-12-04, pr: 3 }
 contexts: [terminology]
 definition: >-
   A part of a project whose files share one language: one entry of glossary/contexts.yml with an id,

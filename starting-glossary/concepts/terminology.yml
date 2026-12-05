@@ -1,5 +1,4 @@
 id: terminology
-status: proposed
 contexts: [terminology]
 definition: >-
   The repository olebru/terminology and the plugin it contains: the terminologist, the session start

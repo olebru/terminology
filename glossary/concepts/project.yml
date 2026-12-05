@@ -1,6 +1,4 @@
 id: project
-status: approved
-approved: { by: olebru, on: 2026-12-04, pr: null }
 contexts: [terminology]
 definition: >-
   A repository that installs the plugin terminology and keeps its own glossary in glossary/. Its

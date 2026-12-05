@@ -13,27 +13,27 @@ test('applyEdit applies Write and Edit tool input in memory', () => {
 });
 
 test('--all reports every declared name with a word outside the vocabulary', t => {
-  const project = createProject({ files: { 'src/glossary-check.js': 'const glossaryFinding = 1;\n' } });
+  const project = createProject({ files: { 'src/check.js': 'const textFinding = 1;\n' } });
   t.after(project.remove);
   const result = runScript('glossary-check.mjs', { cwd: project.root, args: ['--all'] });
   assert.equal(result.status, 1);
-  assert.match(result.stdout, /^src\/glossary-check\.js:1: word outside the vocabulary "finding" in the declared name glossaryFinding$/m);
+  assert.match(result.stdout, /^src\/check\.js:1: word outside the vocabulary "finding" in the declared name textFinding$/m);
 });
 
 test('--all in advisory mode prints the findings and exits 0', t => {
-  const project = createProject({ advisoryMode: true, files: { 'src/glossary-check.js': 'const glossaryFinding = 1;\n' } });
+  const project = createProject({ advisoryMode: true, files: { 'src/check.js': 'const textFinding = 1;\n' } });
   t.after(project.remove);
   const result = runScript('glossary-check.mjs', { cwd: project.root, args: ['--all'] });
   assert.equal(result.status, 0, result.stdout);
-  assert.match(result.stdout, /^src\/glossary-check\.js:1: word outside the vocabulary "finding" in the declared name glossaryFinding$/m);
+  assert.match(result.stdout, /^src\/check\.js:1: word outside the vocabulary "finding" in the declared name textFinding$/m);
   assert.match(result.stdout, /^advisory mode: advisory-mode: true in glossary\/glossary-check\.yml, so the findings do not set exit code 1\.$/m);
 });
 
 test('--staged in advisory mode exits 1 on a change that mixes glossary/ with other files', t => {
-  const project = createProject({ advisoryMode: true, files: { 'src/check.js': 'const glossaryText = 1;\n' } });
+  const project = createProject({ advisoryMode: true, files: { 'src/check.js': 'const wordText = 1;\n' } });
   t.after(project.remove);
   writeProjectFile(project.root, 'glossary/general-words.txt', 'glossary\ntext\nfinding\n');
-  writeProjectFile(project.root, 'src/check.js', 'const glossaryText = 2;\n');
+  writeProjectFile(project.root, 'src/check.js', 'const wordText = 2;\n');
   runGit(project.root, ['add', '--all']);
   const result = runScript('glossary-check.mjs', { cwd: project.root, args: ['--staged'] });
   assert.equal(result.status, 1);
@@ -41,7 +41,7 @@ test('--staged in advisory mode exits 1 on a change that mixes glossary/ with ot
 });
 
 test('--all exits 0 when there is no finding', t => {
-  const project = createProject({ files: { 'src/glossary-check.js': 'const glossaryText = 1;\n' } });
+  const project = createProject({ files: { 'src/check.js': 'const wordText = 1;\n' } });
   t.after(project.remove);
   const result = runScript('glossary-check.mjs', { cwd: project.root, args: ['--all'] });
   assert.equal(result.status, 0, result.stdout);
@@ -49,9 +49,9 @@ test('--all exits 0 when there is no finding', t => {
 });
 
 test('--staged checks the staged files against HEAD', t => {
-  const project = createProject({ files: { 'src/check.js': 'const glossaryText = 1;\n' } });
+  const project = createProject({ files: { 'src/check.js': 'const wordText = 1;\n' } });
   t.after(project.remove);
-  writeProjectFile(project.root, 'src/check.js', 'const glossaryText = 1;\nconst termFinding = 2;\n');
+  writeProjectFile(project.root, 'src/check.js', 'const wordText = 1;\nconst termFinding = 2;\n');
   runGit(project.root, ['add', 'src/check.js']);
   const result = runScript('glossary-check.mjs', { cwd: project.root, args: ['--staged'] });
   assert.equal(result.status, 1);
@@ -60,10 +60,10 @@ test('--staged checks the staged files against HEAD', t => {
 });
 
 test('--staged reports a change that mixes glossary/ with other files', t => {
-  const project = createProject({ files: { 'src/check.js': 'const glossaryText = 1;\n' } });
+  const project = createProject({ files: { 'src/check.js': 'const wordText = 1;\n' } });
   t.after(project.remove);
   writeProjectFile(project.root, 'glossary/general-words.txt', 'glossary\ntext\nfinding\n');
-  writeProjectFile(project.root, 'src/check.js', 'const glossaryText = 2;\n');
+  writeProjectFile(project.root, 'src/check.js', 'const wordText = 2;\n');
   runGit(project.root, ['add', '--all']);
   const result = runScript('glossary-check.mjs', { cwd: project.root, args: ['--staged'] });
   assert.equal(result.status, 1);
@@ -82,7 +82,7 @@ test('--range checks the commits between two refs', t => {
 });
 
 test('--range skips the mixed-files rule for a range whose base has no general words, the adoption', t => {
-  const project = createProject({ generalWords: null, files: { 'src/check.js': 'const glossaryText = 1;\n' } });
+  const project = createProject({ generalWords: null, files: { 'src/check.js': 'const wordText = 1;\n' } });
   t.after(project.remove);
   const base = runGit(project.root, ['rev-parse', 'HEAD']).trim();
   writeProjectFile(project.root, 'glossary/general-words.txt', testGeneralWords.join('\n') + '\n');
@@ -96,17 +96,31 @@ test('--range skips the mixed-files rule for a range whose base has no general w
   assert.doesNotMatch(result.stdout, /also changes/);
 });
 
+test('--range skips the mixed-files rule for a range whose base has a concept file in the 1.x format, the migration', t => {
+  const project = createProject({ files: { 'src/check.js': 'const wordText = 1;\n', 'glossary/concepts/glossary.yml': 'id: glossary\nstatus: approved\ncontexts: [terminology]\nterms:\n  - { term: glossary, status: preferred }\n' } });
+  t.after(project.remove);
+  const base = runGit(project.root, ['rev-parse', 'HEAD']).trim();
+  writeProjectFile(project.root, 'glossary/concepts/glossary.yml', 'id: glossary\ncontexts: [terminology]\nterms:\n  - { term: glossary, status: preferred }\n');
+  writeProjectFile(project.root, 'src/check.js', 'const wordText = 2;\n');
+  runGit(project.root, ['commit', '--quiet', '--all', '-m', 'Migrate the glossary']);
+  const result = runScript('glossary-check.mjs', { cwd: project.root, args: ['--range', base + '..HEAD'] });
+  assert.equal(result.status, 0, result.stdout);
+  assert.match(result.stdout, /^[0-9a-f]+ has a concept file in the format of terminology 1\.x, so the range contains the migration and may change glossary\/ together with other files\.$/m);
+  assert.doesNotMatch(result.stdout, /also changes/);
+});
+
 test('--range reports a later range that mixes glossary/ with other files', t => {
-  const project = createProject({ files: { 'src/check.js': 'const glossaryText = 1;\n' } });
+  const project = createProject({ files: { 'src/check.js': 'const wordText = 1;\n' } });
   t.after(project.remove);
   const base = runGit(project.root, ['rev-parse', 'HEAD']).trim();
   writeProjectFile(project.root, 'glossary/general-words.txt', [...testGeneralWords, 'finding'].join('\n') + '\n');
-  writeProjectFile(project.root, 'src/check.js', 'const glossaryText = 2;\n');
+  writeProjectFile(project.root, 'src/check.js', 'const wordText = 2;\n');
   runGit(project.root, ['commit', '--quiet', '--all', '-m', 'Change both']);
   const result = runScript('glossary-check.mjs', { cwd: project.root, args: ['--range', base + '..HEAD'] });
   assert.equal(result.status, 1);
   assert.match(result.stdout, /also changes: src\/check\.js/);
   assert.doesNotMatch(result.stdout, /contains the adoption/);
+  assert.doesNotMatch(result.stdout, /contains the migration/);
 });
 
 test('--edit reads a PreToolUse input from stdin', t => {
@@ -115,7 +129,7 @@ test('--edit reads a PreToolUse input from stdin', t => {
   const input = JSON.stringify({
     cwd: project.root,
     tool_name: 'Write',
-    tool_input: { file_path: path.join(project.root, 'src/check.js'), content: 'const glossaryFinding = 1;\n' },
+    tool_input: { file_path: path.join(project.root, 'src/check.js'), content: 'const textFinding = 1;\n' },
   });
   const result = runScript('glossary-check.mjs', { cwd: project.root, args: ['--edit'], input });
   assert.equal(result.status, 1);
@@ -123,7 +137,7 @@ test('--edit reads a PreToolUse input from stdin', t => {
 });
 
 test('every mode skips every check when the general words are absent on the default branch', t => {
-  const project = createProject({ generalWords: null, files: { 'src/check.js': 'const glossaryFinding = 1;\n' } });
+  const project = createProject({ generalWords: null, files: { 'src/check.js': 'const textFinding = 1;\n' } });
   t.after(project.remove);
   const result = runScript('glossary-check.mjs', { cwd: project.root, args: ['--all'] });
   assert.equal(result.status, 0);
@@ -131,7 +145,7 @@ test('every mode skips every check when the general words are absent on the defa
 });
 
 test('--glossary reads the glossary from another ref', t => {
-  const project = createProject({ generalWords: null, files: { 'src/check.js': 'const glossaryFinding = 1;\n' } });
+  const project = createProject({ generalWords: null, files: { 'src/check.js': 'const textFinding = 1;\n' } });
   t.after(project.remove);
   writeProjectFile(project.root, 'glossary/general-words.txt', 'glossary\n');
   runGit(project.root, ['add', 'glossary/general-words.txt']);

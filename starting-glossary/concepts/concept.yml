@@ -1,23 +1,22 @@
 id: concept
-status: proposed
 contexts: [terminology]
 definition: >-
   A thing with its own meaning in the project, recorded as one file glossary/concepts/<id>.yml whose
-  name is its id. The file contains its status, contexts, definition, optionally what it is not, its
-  kind-of or part-of relation, its states, its terms, the names that implement it and open
-  questions. The names in implemented-by also settle an ambiguous word: when a counted term in a new
-  declared name names more than one concept whose contexts cover the file, the glossary check
-  reports an ambiguous word unless implemented-by of exactly one of them lists the declared name. A
-  declared name matches an entry of the kind code as written, and a code entry Type.Member also by
-  Type and by Member; an entry of the kind files by its file name without extension; and an entry
-  of any other kind as written. The terminologist writes the file; a qualified human architect approves it through a glossary PR.
-  The file of a retired concept stays in glossary/concepts, so that its terms stay rejected.
+  name is its id. The file contains its contexts, definition, optionally what it is not, its is-a or
+  part-of relation, its states, its terms, the names that implement it, and retired with a date once
+  the concept no longer exists. The names in implemented-by also settle an ambiguous word: when a
+  counted term in a new declared name names more than one concept whose contexts cover the file, the
+  glossary check reports an ambiguous word unless implemented-by of exactly one of them lists the
+  declared name. A declared name matches an entry of the kind code as written, and a code entry
+  Type.Member also by Type and by Member; an entry of the kind files by its file name without
+  extension; and an entry of any other kind as written. The terminologist writes the file on the
+  branch of a glossary PR, and merging that PR into the default branch approves the concept. The
+  file of a retired concept stays in glossary/concepts, so that its terms stay rejected.
 part-of: glossary
 states:
-  - { state: as-is, definition: "Recorded from the repository as it is. No qualified human architect has approved it yet." }
-  - { state: proposed, definition: "A term proposal for the concept is open: no qualified human architect has approved or rejected it yet." }
-  - { state: approved, definition: "A qualified human architect approved the concept and its terms." }
-  - { state: retired, definition: "The concept no longer exists. The file stays, so that its terms stay rejected." }
+  - { state: proposed, definition: "The concept file exists only on the branch of an open glossary PR." }
+  - { state: approved, definition: "The concept file is on the default branch without retired: a qualified human architect merged the glossary PR that added it." }
+  - { state: retired, definition: "The concept file contains retired with a date. The file stays, so that its terms stay rejected." }
 terms:
   - { term: glossary concept, status: preferred }
   - { term: concept file, status: admitted, use: docs }

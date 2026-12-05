@@ -1,5 +1,4 @@
 id: exempt-path
-status: proposed
 contexts: [terminology]
 definition: >-
   A path that the glossary check skips: a glob under exempt-paths in the glossary check

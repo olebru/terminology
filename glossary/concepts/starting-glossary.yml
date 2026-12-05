@@ -1,11 +1,10 @@
 id: starting-glossary
-status: approved
-approved: { by: olebru, on: 2026-12-04, pr: null }
 contexts: [terminology]
 definition: >-
   The folder starting-glossary/ of the repository terminology: the format README, the context
-  terminology, the glossary check configuration and the concept files with the status proposed.
-  Adoption copies it once into glossary/ of a new project and overwrites no existing file.
+  terminology, the glossary check configuration and the concept files of the naming process.
+  Adoption copies it once into glossary/ of a new project and overwrites no existing file, and
+  merging the first glossary PR of the project approves its concepts.
 terms:
   - { term: starting glossary, status: preferred }
 implemented-by:

@@ -1,6 +1,4 @@
 id: claude-agent
-status: approved
-approved: { by: olebru, on: 2026-12-04, pr: null }
 contexts: [terminology]
 definition: >-
   A Claude Code subagent: a Markdown file in .claude/agents of the project, or one a plugin provides,

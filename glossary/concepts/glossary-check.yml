@@ -1,6 +1,4 @@
 id: glossary-check
-status: approved
-approved: { by: olebru, on: 2026-12-04, pr: 3 }
 contexts: [terminology]
 definition: >-
   The script that reads the glossary and the general words from the default branch of the project's

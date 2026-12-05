@@ -1,6 +1,4 @@
 id: marketplace
-status: approved
-approved: { by: olebru, on: 2026-12-04, pr: null }
 contexts: [terminology]
 definition: >-
   A catalogue of Claude Code plugins that a project adds to Claude Code before it installs a plugin

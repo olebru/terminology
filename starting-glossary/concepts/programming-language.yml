@@ -1,5 +1,4 @@
 id: programming-language
-status: proposed
 contexts: [terminology]
 definition: >-
   A language whose declared names the glossary check reads: C#, Razor, Swift, TypeScript and

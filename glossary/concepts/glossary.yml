@@ -1,6 +1,4 @@
 id: glossary
-status: approved
-approved: { by: olebru, on: 2026-12-04, pr: 3 }
 contexts: [terminology]
 definition: >-
   The folder glossary/ with one file per concept in glossary/concepts/ and the contexts in
