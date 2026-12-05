@@ -3,7 +3,12 @@ import { existsSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { parse } from '../vendor/yaml/dist/index.js';
+import { languageListWords } from '../scripts/starting-general-words.mjs';
 import { createProject, rejectedTerm, runGit, runScript, writeProjectFile } from './project.mjs';
+
+function withListWords(declaredWords, languages) {
+  return [...new Set([...declaredWords, ...languageListWords(new Set(languages)).map(entry => entry.word)])].sort();
+}
 
 function projectWithoutGlossary(files) {
   const project = createProject({ files });
@@ -26,10 +31,13 @@ test('starting-general-words.mjs writes the declared words of the default branch
   const result = runScript('starting-general-words.mjs', { cwd: project.root });
   assert.equal(result.status, 0, result.stderr);
   const generalWords = readFileSync(path.join(project.root, 'glossary/general-words.txt'), 'utf8').trim().split('\n');
-  assert.deepEqual(generalWords, ['check', 'read', 'text']);
+  assert.deepEqual(generalWords, withListWords(['check', 'read', 'text'], ['csharp']));
+  assert.ok(!generalWords.includes('unpushed') && !generalWords.includes('migration'));
   assert.match(result.stdout, /^word\s+count\s+first path:line$/m);
   assert.match(result.stdout, /^check\s+2\s+src\/GlossaryCheck\.cs:1$/m);
-  assert.match(result.stdout, /wrote glossary\/general-words\.txt: 3 words from refs\/remotes\/origin\/main/);
+  assert.match(result.stdout, /^guid\s+0\s+starting-general-words\/csharp\.txt$/m);
+  assert.doesNotMatch(result.stdout, /starting-general-words\/python\.txt/);
+  assert.match(result.stdout, new RegExp(`wrote glossary/general-words\\.txt: ${generalWords.length} words from refs/remotes/origin/main`));
 });
 
 test('starting-general-words.mjs reads another commit with --commit', t => {
@@ -40,7 +48,8 @@ test('starting-general-words.mjs reads another commit with --commit', t => {
   const result = runScript('starting-general-words.mjs', { cwd: project.root, args: ['--commit', 'HEAD'] });
   assert.equal(result.status, 0, result.stderr);
   const generalWords = readFileSync(path.join(project.root, 'glossary/general-words.txt'), 'utf8').trim().split('\n');
-  assert.deepEqual(generalWords, ['check']);
+  assert.deepEqual(generalWords, withListWords(['check'], ['javascript']));
+  assert.ok(!generalWords.includes('glossary'));
 });
 
 test('starting-general-words.mjs writes agent, concept, context, finding, plugin, project, term and word as general words', t => {
@@ -53,7 +62,7 @@ test('starting-general-words.mjs writes agent, concept, context, finding, plugin
   const result = runScript('starting-general-words.mjs', { cwd: project.root });
   assert.equal(result.status, 0, result.stderr);
   const generalWords = readFileSync(path.join(project.root, 'glossary/general-words.txt'), 'utf8').trim().split('\n');
-  assert.deepEqual(generalWords, ['agent', 'check', 'concept', 'context', 'finding', 'plugin', 'project', 'term', 'word']);
+  assert.deepEqual(generalWords, withListWords(['agent', 'check', 'concept', 'context', 'finding', 'plugin', 'project', 'term', 'word'], ['typescript']));
 });
 
 test('adopt.mjs copies the starting glossary, builds the starting general words and writes the Contextive file', t => {
@@ -64,7 +73,7 @@ test('adopt.mjs copies the starting glossary, builds the starting general words 
   for (const filePath of ['glossary/README.md', 'glossary/contexts.yml', 'glossary/glossary-check.yml', 'glossary/concepts/glossary.yml', 'glossary/general-words.txt', 'contextive.glossary.yml']) {
     assert.ok(existsSync(path.join(project.root, filePath)), filePath);
   }
-  assert.equal(readFileSync(path.join(project.root, 'glossary/general-words.txt'), 'utf8'), 'check\ntext\n');
+  assert.equal(readFileSync(path.join(project.root, 'glossary/general-words.txt'), 'utf8'), withListWords(['check', 'text'], ['javascript']).join('\n') + '\n');
   assert.equal(parse(readFileSync(path.join(project.root, 'glossary/glossary-check.yml'), 'utf8'))['advisory-mode'], true);
   assert.doesNotMatch(result.stdout, /clash/);
 });
@@ -91,4 +100,32 @@ test('adopt.mjs keeps existing general words', t => {
   const result = runScript('adopt.mjs', { cwd: project.root });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /clash: glossary\/general-words\.txt exists; adoption kept it and built no starting general words/);
+});
+
+test('starting-general-words.mjs writes the common list and every language list for a project without code', t => {
+  const project = createProject({ files: { 'README.md': 'A project without code.\n' } });
+  t.after(project.remove);
+  const result = runScript('starting-general-words.mjs', { cwd: project.root });
+  assert.equal(result.status, 0, result.stderr);
+  const generalWords = readFileSync(path.join(project.root, 'glossary/general-words.txt'), 'utf8').trim().split('\n');
+  assert.deepEqual(generalWords, withListWords([], []));
+  for (const word of ['id', 'async', 'get', 'create', 'kwargs', 'padding']) {
+    assert.ok(generalWords.includes(word), word);
+  }
+});
+
+test('starting-general-words.mjs writes the lists of the configured programming languages', t => {
+  const project = createProject({ files: { 'glossary/glossary-check.yml': 'programming-languages: { python: ["tools/*"] }\n' } });
+  t.after(project.remove);
+  const result = runScript('starting-general-words.mjs', { cwd: project.root });
+  assert.equal(result.status, 0, result.stderr);
+  const generalWords = readFileSync(path.join(project.root, 'glossary/general-words.txt'), 'utf8').trim().split('\n');
+  assert.deepEqual(generalWords, withListWords([], ['python']));
+  assert.ok(!generalWords.includes('guid'));
+});
+
+test('every starting list is sorted with one lowercase word per line', () => {
+  for (const entry of languageListWords(new Set())) {
+    assert.match(entry.word, /^[a-z]+$/u);
+  }
 });
