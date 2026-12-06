@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { parse } from '../vendor/yaml/dist/index.js';
-import { migrateConcept } from '../scripts/migrate.mjs';
+import { isStartingCopy, migrateConcept, startingConcepts } from '../scripts/migrate.mjs';
 import { createProject, runScript, writeProjectFile } from './project.mjs';
 
 const previousHook = `id: commit-hook
@@ -77,4 +77,37 @@ test('migrate.mjs prints no decisions for a glossary in the 2.0 format', t => {
   const result = runScript('migrate.mjs', { cwd: project.root });
   assert.equal(result.status, 0, result.stderr);
   assert.doesNotMatch(result.stdout, /migrated|AskUserQuestion/);
+});
+
+const contextsText = 'contexts:\n  - id: terminology\n    description: The glossary and the Claude Code agents of the project.\n    paths:\n      - glossary/**\n      - .claude/**\n  - id: shop\n    paths: [src/**]\n';
+const projectConcept = 'id: basket\ncontexts: [shop]\ndefinition: The goods a customer has picked.\nterms:\n  - { term: basket, status: preferred }\n';
+
+test('migrate.mjs removes unchanged copies of the starting glossary and the context terminology once nothing uses it', t => {
+  const project = createProject({ files: { 'glossary/contexts.yml': contextsText, 'glossary/concepts/basket.yml': projectConcept } });
+  t.after(project.remove);
+  const result = runScript('migrate.mjs', { cwd: project.root });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^removed glossary\/concepts\/concept-plan\.yml: an unchanged copy of the starting glossary$/m);
+  assert.match(result.stdout, /^removed the context terminology from glossary\/contexts\.yml$/m);
+  assert.deepEqual(readdirSync(path.join(project.root, 'glossary/concepts')), ['basket.yml']);
+  assert.deepEqual(parse(readFileSync(path.join(project.root, 'glossary/contexts.yml'), 'utf8')).contexts.map(context => context.id), ['shop']);
+});
+
+test('migrate.mjs keeps a changed starting glossary concept and the context it uses, and lists both for review', t => {
+  const project = createProject({
+    files: { 'glossary/concepts/glossary.yml': 'id: glossary\ncontexts: [terminology]\ndefinition: The list of words of our shop.\nterms:\n  - { term: glossary, status: preferred }\n' },
+  });
+  t.after(project.remove);
+  const result = runScript('migrate.mjs', { cwd: project.root });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^glossary: has the id of a starting glossary concept, but its definition or contexts changed, so it was kept$/m);
+  assert.match(result.stdout, /^context terminology: kept, because the concepts glossary use it$/m);
+  assert.deepEqual(readdirSync(path.join(project.root, 'glossary/concepts')), ['glossary.yml']);
+});
+
+test('isStartingCopy matches a shipped definition only in the context terminology alone', () => {
+  assert.equal(isStartingCopy({ id: 'glossary', contexts: ['terminology'], definition: startingConcepts.definitions.glossary[0] }), true);
+  assert.equal(isStartingCopy({ id: 'glossary', contexts: ['terminology', 'shop'], definition: startingConcepts.definitions.glossary[0] }), false);
+  assert.equal(isStartingCopy({ id: 'glossary', contexts: ['terminology'], definition: 'The list of words of our shop.' }), false);
+  assert.equal(isStartingCopy({ id: 'basket', contexts: ['terminology'], definition: 'The goods a customer has picked.' }), false);
 });

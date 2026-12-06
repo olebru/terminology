@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { parse } from '../vendor/yaml/dist/index.js';
-import { rejectedTerm, terminologyRoot } from './project.mjs';
+import { terminologyRoot } from './project.mjs';
 
 function readJson(filePath) {
   return JSON.parse(readFileSync(path.join(terminologyRoot, filePath), 'utf8'));
@@ -46,24 +46,18 @@ test('the terminologist is a project-neutral Claude Code agent', () => {
   assert.doesNotMatch(text, /\b(Ole|Glimt|he|him|his|she|her)\b/);
 });
 
-test('the starting glossary contains concepts in the format of terminology 2.0', () => {
-  const folder = path.join(terminologyRoot, 'starting-glossary/concepts');
-  for (const fileName of readdirSync(folder)) {
-    const concept = parse(readFileSync(path.join(folder, fileName), 'utf8'));
-    assert.equal(concept.id + '.yml', fileName);
-    assert.equal(concept.status, undefined, fileName);
-    assert.equal(concept.approved, undefined, fileName);
-    assert.equal(concept['kind-of'], undefined, fileName);
-    assert.equal(concept.retired, undefined, fileName);
-  }
+test('the starting glossary contains the format README, empty contexts and the glossary check configuration, and no concepts', () => {
+  const folder = path.join(terminologyRoot, 'starting-glossary');
+  assert.deepEqual(readdirSync(folder).sort(), ['README.md', 'contexts.yml', 'glossary-check.yml']);
+  assert.deepEqual(parse(readFileSync(path.join(folder, 'contexts.yml'), 'utf8')), { contexts: [] });
 });
 
-test('the one-word terms of the starting glossary are CODEOWNERS, glossary, terminologist, terminology, vocabulary and the rejected term of claude-agent', () => {
-  const folder = path.join(terminologyRoot, 'starting-glossary/concepts');
-  const oneWordTerms = readdirSync(folder)
-    .flatMap(fileName => parse(readFileSync(path.join(folder, fileName), 'utf8')).terms)
-    .map(term => term.term)
-    .filter(term => !term.includes(' '))
-    .sort();
-  assert.deepEqual(oneWordTerms, ['CODEOWNERS', 'glossary', rejectedTerm('claude-agent'), 'terminologist', 'terminology', 'vocabulary'].sort());
+test('starting-concepts.json contains the definition of every concept in the test fixture glossary', () => {
+  const startingConcepts = readJson('scripts/lib/starting-concepts.json');
+  const folder = path.join(terminologyRoot, 'tests/fixture-glossary/concepts');
+  for (const fileName of readdirSync(folder)) {
+    const concept = parse(readFileSync(path.join(folder, fileName), 'utf8'));
+    assert.ok(startingConcepts.definitions[concept.id]?.includes(String(concept.definition).replace(/\s+/g, ' ').trim()), fileName);
+  }
+  assert.deepEqual(startingConcepts.context, { id: 'terminology', paths: ['glossary/**', '.claude/**'] });
 });

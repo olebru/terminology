@@ -1,11 +1,10 @@
 #!/usr/bin/env node
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parse, parseDocument } from '../vendor/yaml/dist/index.js';
 import { contextiveFile } from './contextive-file.mjs';
 import { repositoryRoot } from './lib/default-branch.mjs';
-import { contextiveFilePath, contextsPath, generalWordsPath, glossaryFolder, readGlossaryFromFolder } from './lib/glossary.mjs';
+import { contextiveFilePath, generalWordsPath, glossaryFolder, readGlossaryFromFolder } from './lib/glossary.mjs';
 import { commitArgument, reviewTable, startingGeneralWords, writeGeneralWords } from './starting-general-words.mjs';
 
 export const startingGlossaryFolder = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'starting-glossary');
@@ -40,23 +39,6 @@ export function copyStartingGlossary(root) {
   return { copied, clashes };
 }
 
-export function addTerminologyContext(root) {
-  const contextsFile = path.join(root, contextsPath);
-  const startingContext = parse(readFileSync(path.join(startingGlossaryFolder, 'contexts.yml'), 'utf8')).contexts.find(context => context.id === 'terminology');
-  const document = parseDocument(readFileSync(contextsFile, 'utf8'));
-  const contexts = document.get('contexts');
-  if (contexts && contexts.items.some(item => item.get('id') === 'terminology')) {
-    return false;
-  }
-  if (contexts) {
-    contexts.add(document.createNode(startingContext));
-  } else {
-    document.set('contexts', [startingContext]);
-  }
-  writeFileSync(contextsFile, document.toString());
-  return true;
-}
-
 export async function adopt(root, commit) {
   const report = [];
   const { copied, clashes } = copyStartingGlossary(root);
@@ -65,9 +47,6 @@ export async function adopt(root, commit) {
   }
   for (const projectPath of clashes) {
     report.push('clash: ' + projectPath + ' exists; adoption kept it');
-  }
-  if (addTerminologyContext(root)) {
-    report.push('added the context terminology to ' + contextsPath);
   }
   const glossary = await readGlossaryFromFolder(root);
   if (existsSync(path.join(root, generalWordsPath))) {

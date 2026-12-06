@@ -7,6 +7,7 @@ import { parse } from '../vendor/yaml/dist/index.js';
 
 export const terminologyRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const startingGlossary = path.join(terminologyRoot, 'starting-glossary');
+export const testGlossary = path.join(terminologyRoot, 'tests', 'fixture-glossary');
 
 process.env.GIT_CONFIG_GLOBAL = os.devNull;
 process.env.GIT_CONFIG_NOSYSTEM = '1';
@@ -44,6 +45,7 @@ export function createProject({ generalWords = testGeneralWords, files = {}, con
   runGit(root, ['init', '--quiet', '--initial-branch=main']);
   runGit(root, ['remote', 'add', 'origin', origin]);
   cpSync(startingGlossary, path.join(root, 'glossary'), { recursive: true });
+  cpSync(testGlossary, path.join(root, 'glossary'), { recursive: true });
   writeProjectFile(root, 'glossary/glossary-check.yml', glossaryCheckConfiguration(advisoryMode));
   if (contexts !== null) {
     writeProjectFile(root, 'glossary/contexts.yml', contexts);
@@ -78,7 +80,7 @@ export function runScript(scriptName, { cwd, args = [], input = '', env = {} }) 
 }
 
 export function rejectedTerm(conceptId) {
-  const concept = parse(readFileSync(path.join(startingGlossary, 'concepts', conceptId + '.yml'), 'utf8'));
+  const concept = parse(readFileSync(path.join(testGlossary, 'concepts', conceptId + '.yml'), 'utf8'));
   return concept.terms.find(term => term.status === 'rejected').term;
 }
 
