@@ -15,7 +15,7 @@ contexts:
       - release-check.sh
     terms:
       - name: adoption
-        definition: One run of the adopt.mjs script of the plugin in a project. It copies the starting glossary into glossary/ without overwriting an existing file and reports each clash, adds the context terminology to glossary/contexts.yml, writes the glossary check configuration, builds the starting general words and generates the Contextive file. Installing the plugin is a separate Claude Code step.
+        definition: One run of the adopt.mjs script of the plugin in a project. It copies the starting glossary into glossary/ without overwriting an existing file and reports each clash, builds the starting general words and generates the Contextive file. It adds no concept and no context, so that the glossary of the project holds only what its qualified human architects decide. Installing the plugin is a separate Claude Code step.
         meta:
           "Concept:": adoption
           "Implemented by:": "files: scripts/adopt.mjs"
@@ -164,12 +164,12 @@ contexts:
           "Concept:": marketplace
           "Implemented by:": "files: .claude-plugin/marketplace.json"
       - name: migration
-        definition: "One run of the migrate.mjs script of the plugin in a project. It rewrites every concept file in glossary/concepts from the format of terminology 1.x to the format of 2.0: it renames kind-of to is-a, removes status, approved and questions, and writes retired with the date of the run for a concept whose status was retired. It prints each concept whose status was as-is or proposed, since merging the glossary PR approves it, and each removed question, so that the agent that ran it asks a qualified human architect about each. It then generates the Contextive file. A range whose base has a concept file of the 1.x format contains the migration, and the glossary check skips the mixed-files rule for it."
+        definition: "One run of the migrate.mjs script of the plugin in a project. Outside the repository terminology it first deletes each concept file whose id, definition and contexts match a concept of a released starting glossary in the context terminology alone, as listed in scripts/lib/starting-concepts.json, and removes the context terminology from glossary/contexts.yml when no remaining concept uses it and its paths are unchanged; it lists each kept concept with a starting glossary id. It then rewrites every concept file in glossary/concepts from the format of terminology 1.x to the format of 2.0: it renames kind-of to is-a, removes status, approved and questions, and writes retired with the date of the run for a concept whose status was retired. It prints each concept whose status was as-is or proposed, since merging the glossary PR approves it, and each removed question, so that the agent that ran it asks a qualified human architect about each. It then generates the Contextive file. A range whose base has a concept file of the 1.x format contains the migration, and the glossary check skips the mixed-files rule for it."
         aliases:
           - migrate
         meta:
           "Concept:": migration
-          "Implemented by:": "code: migrate, migrateConcept, migrationKeyNames, hasMigrationKey, rangeStartsBeforeMigration; files: scripts/migrate.mjs"
+          "Implemented by:": "code: migrate, migrateConcept, migrationKeyNames, hasMigrationKey, rangeStartsBeforeMigration, startingCopyReport, isStartingCopy, startingConcepts; files: scripts/migrate.mjs, scripts/lib/starting-concepts.json"
       - name: plugin
         definition: "A Claude Code plugin: a folder with .claude-plugin/plugin.json that provides Claude Code agents, Claude Code hooks and scripts to the projects that enable it. terminology is a plugin."
         meta:
@@ -208,7 +208,7 @@ contexts:
           "Concept:": starting-general-words
           "Implemented by:": "code: startingGeneralWords, writeGeneralWords, oneWordTerms, languageListWords, startingListFolder; files: scripts/starting-general-words.mjs, glossary/general-words.txt, starting-general-words"
       - name: starting glossary
-        definition: "The folder starting-glossary/ of the repository terminology: the format README, the context terminology, the glossary check configuration and the concept files of the naming process. Adoption copies it once into glossary/ of a new project and overwrites no existing file, and merging the first glossary PR of the project approves its concepts."
+        definition: "The folder starting-glossary/ of the repository terminology: the format README, a contexts.yml without contexts and the glossary check configuration. It holds no concept files: the concepts of the naming process stay in the glossary of terminology. Adoption copies it once into glossary/ of a new project and overwrites no existing file."
         meta:
           "Concept:": starting-glossary
           "Implemented by:": "files: starting-glossary"

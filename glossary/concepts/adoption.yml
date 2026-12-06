@@ -2,10 +2,10 @@ id: adoption
 contexts: [terminology]
 definition: >-
   One run of the adopt.mjs script of the plugin in a project. It copies the starting glossary into
-  glossary/ without overwriting an existing file and reports each clash, adds the context
-  terminology to glossary/contexts.yml, writes the glossary check configuration, builds the starting
-  general words and generates the Contextive file. Installing the plugin is a separate Claude Code
-  step.
+  glossary/ without overwriting an existing file and reports each clash, builds the starting general
+  words and generates the Contextive file. It adds no concept and no context, so that the glossary of
+  the project holds only what its qualified human architects decide. Installing the plugin is a
+  separate Claude Code step.
 terms:
   - { term: adoption, status: preferred }
 implemented-by:

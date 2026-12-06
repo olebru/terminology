@@ -1,10 +1,10 @@
 id: starting-glossary
 contexts: [terminology]
 definition: >-
-  The folder starting-glossary/ of the repository terminology: the format README, the context
-  terminology, the glossary check configuration and the concept files of the naming process.
-  Adoption copies it once into glossary/ of a new project and overwrites no existing file, and
-  merging the first glossary PR of the project approves its concepts.
+  The folder starting-glossary/ of the repository terminology: the format README, a contexts.yml
+  without contexts and the glossary check configuration. It holds no concept files: the concepts of
+  the naming process stay in the glossary of terminology. Adoption copies it once into glossary/ of a
+  new project and overwrites no existing file.
 terms:
   - { term: starting glossary, status: preferred }
 implemented-by:
