@@ -1,12 +1,71 @@
 #!/usr/bin/env node
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { parse } from '../vendor/yaml/dist/index.js';
+import { fileURLToPath } from 'node:url';
+import { parse, parseDocument } from '../vendor/yaml/dist/index.js';
 import { contextiveFile } from './contextive-file.mjs';
 import { repositoryRoot } from './lib/default-branch.mjs';
-import { contextiveFilePath, glossaryFolder, hasMigrationKey, migrationKeyNames, readGlossaryFromFolder } from './lib/glossary.mjs';
+import { contextiveFilePath, contextsPath, glossaryFolder, hasMigrationKey, migrationKeyNames, readGlossaryFromFolder } from './lib/glossary.mjs';
 
 const topLevelKey = /^([A-Za-z][\w-]*):/u;
+const pluginRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const startingConcepts = JSON.parse(readFileSync(path.join(pluginRoot, 'scripts', 'lib', 'starting-concepts.json'), 'utf8'));
+
+function plainText(value) {
+  return String(value ?? '').replace(/\s+/gu, ' ').trim();
+}
+
+export function isStartingCopy(concept) {
+  const texts = startingConcepts.definitions[concept?.id];
+  return (
+    texts !== undefined &&
+    texts.includes(plainText(concept.definition)) &&
+    JSON.stringify(concept.contexts ?? []) === JSON.stringify([startingConcepts.context.id])
+  );
+}
+
+function hasContext(concept, contextId) {
+  return (concept.contexts ?? []).includes(contextId) || (concept.terms ?? []).some(term => (term.contexts ?? []).includes(contextId));
+}
+
+export function startingCopyReport(root) {
+  const report = [];
+  const reviewLines = [];
+  const folder = path.join(root, glossaryFolder, 'concepts');
+  const glossaryConcepts = [];
+  for (const fileName of existsSync(folder) ? readdirSync(folder).filter(name => name.endsWith('.yml')).sort() : []) {
+    const concept = parse(readFileSync(path.join(folder, fileName), 'utf8'));
+    if (isStartingCopy(concept)) {
+      unlinkSync(path.join(folder, fileName));
+      report.push(`removed ${glossaryFolder}/concepts/${fileName}: an unchanged copy of the starting glossary`);
+    } else {
+      glossaryConcepts.push(concept);
+      if (concept?.id in startingConcepts.definitions) {
+        reviewLines.push(`${concept.id}: has the id of a starting glossary concept, but its definition or contexts changed, so it was kept`);
+      }
+    }
+  }
+  const contextsFile = path.join(root, contextsPath);
+  if (!existsSync(contextsFile)) {
+    return { report, reviewLines };
+  }
+  const document = parseDocument(readFileSync(contextsFile, 'utf8'));
+  const contexts = document.get('contexts');
+  const index = contexts?.items?.findIndex(item => item.get?.('id') === startingConcepts.context.id) ?? -1;
+  if (index === -1) {
+    return { report, reviewLines };
+  }
+  const paths = contexts.items[index].get('paths')?.toJSON?.() ?? [];
+  const contextConcepts = glossaryConcepts.filter(concept => hasContext(concept, startingConcepts.context.id)).map(concept => concept.id);
+  if (contextConcepts.length > 0 || JSON.stringify(paths) !== JSON.stringify(startingConcepts.context.paths)) {
+    reviewLines.push(`context ${startingConcepts.context.id}: kept, because ${contextConcepts.length > 0 ? 'the concepts ' + contextConcepts.join(', ') + ' use it' : 'its paths changed'}`);
+    return { report, reviewLines };
+  }
+  contexts.items.splice(index, 1);
+  writeFileSync(contextsFile, document.toString());
+  report.push(`removed the context ${startingConcepts.context.id} from ${contextsPath}`);
+  return { report, reviewLines };
+}
 
 function keyEntries(text) {
   const entries = [];
@@ -55,6 +114,11 @@ export function migrateConcept(text, date) {
 export async function migrate(root, date) {
   const report = [];
   const reviewLines = [];
+  if (realpathSync(root) !== realpathSync(pluginRoot)) {
+    const copyReport = startingCopyReport(root);
+    report.push(...copyReport.report);
+    reviewLines.push(...copyReport.reviewLines);
+  }
   const folder = path.join(root, glossaryFolder, 'concepts');
   for (const fileName of readdirSync(folder).filter(name => name.endsWith('.yml')).sort()) {
     const filePath = path.join(folder, fileName);

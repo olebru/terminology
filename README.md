@@ -2,7 +2,7 @@
 
 A Claude Code plugin and a reusable GitHub Actions workflow that make naming a human decision: a qualified human architect approves every concept and every term in the glossary of a project before code uses it. The approval is the merge of a glossary PR into the default branch, and the code owners file makes the qualified human architects its required reviewers.
 
-A project keeps its glossary in `glossary/`: one file per concept with its definition and terms, the contexts, the general words and the glossary check configuration. The format is in [starting-glossary/README.md](starting-glossary/README.md). This repository is itself a project; its own glossary is in [glossary/](glossary/).
+A project keeps its glossary in `glossary/`: one file per concept with its definition and terms, the contexts, the general words and the glossary check configuration. The format is in [starting-glossary/README.md](starting-glossary/README.md). This repository is itself a project; its own glossary is in [glossary/](glossary/). Those concepts describe the naming process and stay here: adoption gives a project the format and the process, never concepts or terms, so the only words in a project's glossary are the ones its qualified human architects decided.
 
 ## What the plugin provides
 
@@ -16,10 +16,10 @@ A project keeps its glossary in `glossary/`: one file per concept with its defin
 | glossary check workflow | `.github/workflows/glossary-check.yml` | The reusable workflow that the CI of a project calls. |
 | Contextive file | `scripts/contextive-file.mjs` | Generates `contextive.glossary.yml` from the glossary for editor hovers. |
 | code owners file | `scripts/code-owners-file.mjs` | Writes the lines of the CODEOWNERS file for `/glossary/`, `/contextive.glossary.yml` and the file itself from `qualified-human-architects`, and keeps every other line. `--check` exits 1 when the committed lines differ. |
-| migration | `scripts/migrate.mjs` | Rewrites the concept files of a 1.x glossary into the 2.0 format and prints what the qualified human architects must decide. |
+| migration | `scripts/migrate.mjs` | Removes the unchanged copies of terminology's own concepts that adoption before 2.1 put into `glossary/`, and the context `terminology` once nothing uses it; rewrites concept files of the 1.x format into the current one; prints what the qualified human architects must decide. |
 | starting general words | `scripts/starting-general-words.mjs` | Builds `glossary/general-words.txt` from the declared names of the default branch and the starting lists in `starting-general-words/` (the common list and one per programming language in use, or all of them for a project without code), without the words that are terms in the glossary, and prints a review table with the source of each word. |
-| adoption | `scripts/adopt.mjs` | Copies the starting glossary into `glossary/`, adds the context `terminology`, builds the starting general words and generates the Contextive file. |
-| starting glossary | `starting-glossary/` | The format README, the context `terminology`, the glossary check configuration and the concepts of the naming process. |
+| adoption | `scripts/adopt.mjs` | Copies the starting glossary into `glossary/`, builds the starting general words and generates the Contextive file. It adds no concepts and no contexts. |
+| starting glossary | `starting-glossary/` | The format README, an empty `contexts.yml` and the glossary check configuration. |
 
 The hooks read the glossary from `origin/<default branch>` and skip every check while `glossary/general-words.txt` is absent there. They run on Node and require Claude Code 2.1.295 or later.
 
@@ -83,6 +83,10 @@ Terminology 2.0 changes the concept file: `kind-of` is now `is-a`; `status`, `ap
 2. Open one PR with the migrated `glossary/`, `contextive.glossary.yml`, the code owners file and the workflow reference changed to `@v2.0.0`. The glossary check skips the mixed-files rule for a range whose base has a concept file in the 1.x format.
 
 3. Require a review from code owners in the branch protection of the default branch.
+
+## Upgrade from 2.0 to 2.1
+
+Adoption before 2.1 copied terminology's own concepts (glossary check, edit hook, declared name, default branch and others) into `glossary/concepts/` and added the context `terminology`, which covers `.claude/**`. Their terms then counted in the project and their rejected words applied to the project's own agent files. 2.1 stops this. To clean an adopted project, run `node ../terminology/scripts/migrate.mjs` from its root with a checkout at `v2.1.0`: it removes every concept file whose definition and contexts are unchanged from a released starting glossary, removes the context `terminology` when no remaining concept uses it and its paths are unchanged, and lists the concepts it kept because a qualified human architect changed them. Ask about each listed line through the AskUserQuestion tool, then open one glossary PR with the result.
 
 ## Versions
 
