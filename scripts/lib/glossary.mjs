@@ -165,14 +165,14 @@ function filesFromObjects(root, entries) {
 }
 
 export function glossaryTreeId(root, ref) {
-  const output = gitOrNull(root, ['ls-tree', ref, '--', glossaryFolder, generalWordsPath]);
+  const output = gitOrNull(root, ['ls-tree', ref, '--', generalWordsPath]);
   if (output === null) {
     return { readable: false };
   }
-  const treeLine = output.split('\n').find(line => line.endsWith('\t' + glossaryFolder));
+  const treeId = gitOrNull(root, ['rev-parse', '--verify', '--quiet', ref + ':' + glossaryFolder]);
   return {
     readable: true,
-    treeId: treeLine ? treeLine.split(' ')[2].split('\t')[0] : null,
+    treeId: treeId === null ? null : treeId.trim(),
     hasGeneralWords: output.split('\n').some(line => line.endsWith('\t' + generalWordsPath)),
   };
 }
@@ -182,7 +182,7 @@ function glossaryCacheFile(dataFolder, treeId) {
 }
 
 function readGlossaryCache(dataFolder, treeId) {
-  if (!dataFolder) {
+  if (!dataFolder || !treeId) {
     return null;
   }
   try {
@@ -193,7 +193,7 @@ function readGlossaryCache(dataFolder, treeId) {
 }
 
 function writeGlossaryCache(dataFolder, treeId, glossary) {
-  if (!dataFolder) {
+  if (!dataFolder || !treeId) {
     return;
   }
   try {

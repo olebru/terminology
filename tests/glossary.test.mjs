@@ -83,6 +83,7 @@ test('readGlossaryFromRef reads the glossary from the default branch and stores 
   assert.equal(first.glossary.contexts[0].id, 'terminology');
   assert.ok(first.glossary.concepts.some(concept => concept.id === 'glossary'));
   assert.deepEqual(first.glossary.configuration.exemptPaths, ['**/Migrations/**']);
+  assert.match(first.glossary.treeId, /^[0-9a-f]{40,64}$/);
   const cacheFolder = path.join(project.dataFolder, 'glossary-cache');
   const [cacheFile] = readdirSync(cacheFolder);
   assert.equal(cacheFile, first.glossary.treeId + '.json');
@@ -91,6 +92,18 @@ test('readGlossaryFromRef reads the glossary from the default branch and stores 
   writeFileSync(path.join(cacheFolder, cacheFile), JSON.stringify(cached));
   const second = await readGlossaryFromRef(project.root, 'refs/remotes/origin/main', project.dataFolder);
   assert.deepEqual(second.glossary.generalWords, ['cache']);
+});
+
+test('readGlossaryFromRef keeps the glossary caches of two projects apart', async t => {
+  const first = createProject({ generalWords: ['first'] });
+  const second = createProject({ generalWords: ['second'] });
+  t.after(first.remove);
+  t.after(second.remove);
+  const firstGlossary = await readGlossaryFromRef(first.root, 'refs/remotes/origin/main', first.dataFolder);
+  const secondGlossary = await readGlossaryFromRef(second.root, 'refs/remotes/origin/main', first.dataFolder);
+  assert.deepEqual(firstGlossary.glossary.generalWords, ['first']);
+  assert.deepEqual(secondGlossary.glossary.generalWords, ['second']);
+  assert.notEqual(firstGlossary.glossary.treeId, secondGlossary.glossary.treeId);
 });
 
 test('readGlossaryFromRef returns no glossary when the general words are absent', async t => {
