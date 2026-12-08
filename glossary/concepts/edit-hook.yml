@@ -3,15 +3,16 @@ contexts: [terminology]
 definition: >-
   The Claude Code hook that runs before an Edit or Write tool call, with a timeout of 10 seconds. It
   reads the tool input (file_path, content, old_string, new_string, replace_all), applies the edit in
-  memory and runs the glossary check on the text before and after the edit. It returns the
-  permission decision deny when a declared name that is new in the text after the edit has a word
-  outside the vocabulary, a word outside its contexts or an ambiguous word, or when the edit adds an
-  occurrence of a rejected word; the reason lists path:line, the word and the concepts of each
-  finding and names the terminologist as the agent that writes the term proposal. It fetches the
-  default branch at most once per fetch interval. When the glossary cannot be read, it allows the
-  edit and returns a system message; when the script crashes, the edit goes through. It skips every
-  check when glossary/general-words.txt is absent on the default branch. In advisory mode it allows an
-  edit with findings and returns the same text as additional context.
+  memory and runs the glossary check on the text before and after the edit, with the glossary from
+  the working tree. It returns the permission decision deny when a declared name that is new in the
+  text after the edit has a word outside the vocabulary, a word outside its contexts or an ambiguous
+  word, or when the edit adds an occurrence of a rejected word; the reason lists path:line, the word
+  and the concepts of each finding and names the terminologist as the agent that writes the term
+  proposal. When the hook input carries the agent type, it also denies an Edit or Write of a file
+  under glossary/ by anything other than the terminologist. When the glossary cannot be read, it
+  allows the edit and returns a system message; when the script crashes, the edit goes through. It
+  skips every check when glossary/general-words.txt is absent from the working tree. In advisory
+  mode it allows an edit with findings and returns the same text as additional context.
 is-a: claude-code-hook
 terms:
   - { term: edit hook, status: preferred }

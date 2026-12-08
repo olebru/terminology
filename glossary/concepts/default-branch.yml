@@ -1,11 +1,12 @@
 id: default-branch
 contexts: [terminology]
 definition: >-
-  The branch that refs/remotes/origin/HEAD of a project points to. The edit hook and the commit hook
-  resolve it with git symbolic-ref refs/remotes/origin/HEAD and fall back to git ls-remote --symref
-  origin HEAD, with no fallback to origin/main, and read the glossary, the general words and the
-  glossary check configuration from origin/<default branch> with git ls-tree and git cat-file
-  --batch.
+  The branch that refs/remotes/origin/HEAD of a project points to. The scripts of the plugin resolve
+  it with git symbolic-ref refs/remotes/origin/HEAD and fall back to git ls-remote --symref origin
+  HEAD, with no fallback to origin/main; adoption and the starting general words read the files of
+  the project from it. A concept file on it is approved, because a qualified human architect merged
+  the pull request that added it. The Claude Code hooks and the glossary check workflow read no
+  glossary from it.
 terms:
   - { term: default branch, status: preferred }
 implemented-by:

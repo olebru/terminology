@@ -1,0 +1,13 @@
+id: contextive-file-hook
+contexts: [terminology]
+definition: >-
+  The Claude Code hook that runs after an Edit or Write tool call on a file under glossary/ and
+  regenerates the Contextive file from the glossary in the working tree, so that the tracked
+  Contextive file matches the glossary without a separate step.
+not: >-
+  The edit hook, which runs before an Edit or Write tool call and denies it or allows it.
+is-a: claude-code-hook
+terms:
+  - { term: Contextive file hook, status: preferred }
+implemented-by:
+  files: [hooks/hooks.json, scripts/contextive-file-hook.mjs]

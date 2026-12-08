@@ -4,9 +4,11 @@ definition: >-
   A person whom a project names as entitled to discuss and approve concepts and terms. The project
   lists their GitHub logins under qualified-human-architects in the glossary check configuration,
   and the code owners file script writes them as the code owners of glossary/, so that with branch
-  protection that requires a review from code owners only they approve a glossary PR. The agent that
-  started the terminologist asks them each question of the terminologist through the AskUserQuestion
-  tool of Claude Code.
+  protection that requires a review from code owners only they approve a pull request that changes
+  a file under glossary/, and their merge approves the concepts, terms and general words in it. The
+  glossary check workflow writes a job summary of these for them. The agent that started the
+  terminologist sends them each question of the terminologist through the AskUserQuestion tool of
+  Claude Code.
 terms:
   - { term: qualified human architect, status: preferred }
 implemented-by:

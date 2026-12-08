@@ -1,11 +1,13 @@
 id: glossary-check
 contexts: [terminology]
 definition: >-
-  The script that reads the glossary and the general words from the default branch of the project's
-  remote and reports four rules: in a new declared name, a word outside the vocabulary, a word
-  outside its contexts and an ambiguous word; in the changed text, a rejected word. The edit hook,
-  the commit hook and the glossary check workflow run it. It exits 1 on a finding, and 0 in advisory
-  mode.
+  The script that reports four rules: in a new declared name, a word outside the vocabulary, a word
+  outside its contexts and an ambiguous word; in the changed text, a rejected word. It reads the
+  glossary, the general words and the glossary check configuration from the version of the project
+  it checks: the working tree for the edit hook, the index for the commit hook and HEAD for the
+  glossary check workflow; it fetches nothing. The edit hook and the commit hook run it, and the
+  terminologist and the glossary check workflow run its finalize check. It exits 1 on a finding, and
+  0 in advisory mode.
 terms:
   - { term: glossary check, status: preferred }
 implemented-by:
