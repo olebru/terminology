@@ -6,17 +6,14 @@ definition: >-
   starting glossary in the context terminology alone, as listed in scripts/lib/starting-concepts.json,
   and removes the context terminology from glossary/contexts.yml when no remaining concept uses it and
   its paths are unchanged; it lists each kept concept with a starting glossary id. It then rewrites
-  every concept file in
-  glossary/concepts from the format of terminology 1.x to the format of 2.0: it renames kind-of to
+  every concept file in glossary/concepts from the format of terminology 1.x to the format of 2.0: it renames kind-of to
   is-a, removes status, approved and questions, and writes retired with the date of the run for a
   concept whose status was retired. It prints each concept whose status was as-is or proposed, since
-  merging the glossary PR approves it, and each removed question, so that the agent that ran it asks
-  a qualified human architect about each. It then generates the Contextive file. A range whose base
-  has a concept file of the 1.x format contains the migration, and the glossary check skips the
-  mixed-files rule for it.
+  merging the pull request that contains it approves it, and each removed question, so that the
+  agent that ran it sends each to a qualified human architect through the AskUserQuestion tool. It then generates the Contextive file.
 terms:
   - { term: migration, status: preferred }
   - { term: migrate, status: admitted, use: code }
 implemented-by:
-  code: [migrate, migrateConcept, migrationKeyNames, hasMigrationKey, rangeStartsBeforeMigration, startingCopyReport, isStartingCopy, startingConcepts]
+  code: [migrate, migrateConcept, migrationKeyNames, hasMigrationKey, startingCopyReport, isStartingCopy, startingConcepts]
   files: [scripts/migrate.mjs, scripts/lib/starting-concepts.json]

@@ -1,10 +1,10 @@
 id: session-start-hook
+retired: 2026-12-08
 contexts: [terminology]
 definition: >-
-  The Claude Code hook that runs when a Claude Code session starts or resumes. It starts a fetch of
-  the default branch in the background and returns at once.
+  The Claude Code hook that ran when a Claude Code session started or resumed. It started a fetch of
+  the default branch in the background and returned at once. The edit hook and the commit hook now
+  read the glossary from the working tree and the index, so nothing fetches the default branch.
 is-a: claude-code-hook
 terms:
-  - { term: session start hook, status: preferred }
-implemented-by:
-  files: [hooks/hooks.json, scripts/session-start-hook.mjs]
+  - { term: session start hook, status: rejected, note: "Since 2026-12-08 the plugin registers no Claude Code hook on the start of a session." }

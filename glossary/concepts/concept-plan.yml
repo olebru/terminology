@@ -2,11 +2,12 @@ id: concept-plan
 contexts: [terminology]
 definition: >-
   The list of every concept a task uses, changes or adds and every name it will add, each name with
-  its concept, written by the terminologist as one glossary diff: the new and changed concept files,
-  the new terms and the new general words, the content of one glossary PR. A qualified human
-  architect reviews the diff in that PR and approves it by the merge, before design or code; only a
-  real ambiguity becomes a question through the AskUserQuestion tool, at most one per concept. The
-  end review checks the change against it.
+  its concept, written by the terminologist as the glossary diff of the working branch of the task,
+  before design or code: the new and changed concept files, the new terms and the new general words.
+  The terminologist changes it whenever a name changes and finalizes it with the finalize check
+  before the pull request. A qualified human architect reviews it in the pull request together with
+  the code and approves it by the merge; only a real ambiguity becomes a question through the
+  AskUserQuestion tool, at most one per concept. The end review checks the change against it.
 terms:
   - { term: concept plan, status: preferred }
   - { term: naming plan, status: rejected, note: Concepts come first and names follow from them. }

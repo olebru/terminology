@@ -1,7 +1,7 @@
 id: project
 contexts: [terminology]
 definition: >-
-  A repository that installs the plugin terminology and keeps its own glossary in glossary/. Its
+  A repository that installs the plugin terminology and has its own glossary in glossary/. Its
   .claude/settings.json enables terminology@olebru from the marketplace olebru. The repository
   terminology is itself a project.
 terms:

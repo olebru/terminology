@@ -2,7 +2,7 @@ id: starting-glossary
 contexts: [terminology]
 definition: >-
   The folder starting-glossary/ of the repository terminology: the format README, a contexts.yml
-  without contexts and the glossary check configuration. It holds no concept files: the concepts of
+  without contexts and the glossary check configuration. It contains no concept files: the concepts of
   the naming process stay in the glossary of terminology. Adoption copies it once into glossary/ of a
   new project and overwrites no existing file.
 terms:

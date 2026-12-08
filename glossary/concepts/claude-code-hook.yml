@@ -2,7 +2,7 @@ id: claude-code-hook
 contexts: [terminology]
 definition: >-
   A command that Claude Code runs on an event. The plugin terminology registers three in
-  hooks/hooks.json: the session start hook, the edit hook and the commit hook.
+  hooks/hooks.json: the edit hook, the commit hook and the Contextive file hook.
 not: >-
   A git hook.
 terms:

@@ -1,9 +1,8 @@
 id: fetch-interval
+retired: 2026-12-08
 contexts: [terminology]
 definition: >-
   Five minutes: the shortest time between two fetches of the default branch by the edit hook. The
-  commit hook fetches on every run.
+  edit hook now reads the glossary from the working tree and fetches nothing.
 terms:
-  - { term: fetch interval, status: preferred }
-implemented-by:
-  files: [scripts/edit-hook.mjs]
+  - { term: fetch interval, status: rejected, note: "Since 2026-12-08 no Claude Code hook fetches the default branch." }

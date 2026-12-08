@@ -1,6 +1,6 @@
 # Glossary
 
-The glossary contains every concept of the project and the terms that name it. A qualified human architect approves every concept and every term before code uses it, by merging the glossary PR that adds it to the default branch. The glossary on the default branch is the approved glossary; a concept on any other branch is a proposal.
+The glossary contains every concept of the project and the terms that name it. The terminologist writes the concepts, terms and general words of a task in the working branch of the task, before design or code, and the pull request of that branch contains them together with the code. A qualified human architect approves them by merging that pull request into the default branch. The glossary on the default branch is the approved glossary; a concept only on another branch is a proposal, and the checks of that branch count its terms.
 
 ## Files
 
@@ -10,7 +10,7 @@ The glossary contains every concept of the project and the terms that name it. A
 | `glossary/concepts/<id>.yml` | One concept per file; the file name is the concept id |
 | `glossary/general-words.txt` | The general words: the words a declared name may contain without naming a concept, in lowercase, one per line, sorted, and nothing else |
 | `glossary/glossary-check.yml` | The glossary check configuration: `exempt-paths`, `programming-languages`, `qualified-human-architects` and `advisory-mode` |
-| `contextive.glossary.yml` | The Contextive file for editor hovers, generated from the glossary |
+| `contextive.glossary.yml` | The Contextive file for editor hovers, generated from the glossary; the Contextive file hook regenerates it after each edit under `glossary/` |
 | `.github/CODEOWNERS` | The code owners file: its lines for `/glossary/`, `/contextive.glossary.yml` and its own path list the qualified human architects, generated from the glossary check configuration |
 
 ## Concept file
@@ -27,13 +27,14 @@ definition: >-
   glossary check reports an ambiguous word unless implemented-by of exactly one of them lists the
   declared name. A declared name matches an entry of the kind code as written, and a code entry
   Type.Member also by Type and by Member; an entry of the kind files by its file name without
-  extension; and an entry of any other kind as written. The terminologist writes the file on the
-  branch of a glossary PR, and merging that PR into the default branch approves the concept. The
-  file of a retired concept stays in glossary/concepts, so that its terms stay rejected.
+  extension; and an entry of any other kind as written. The terminologist writes the file in the
+  working branch of a task, and the merge of the pull request of that branch into the default branch
+  approves the concept. The file of a retired concept stays in glossary/concepts, so that its terms
+  stay rejected.
 part-of: glossary
 states:
-  - { state: proposed, definition: "The concept file exists only on the branch of an open glossary PR." }
-  - { state: approved, definition: "The concept file is on the default branch without retired: a qualified human architect merged the glossary PR that added it." }
+  - { state: proposed, definition: "The concept file exists on a branch that is not merged into the default branch. The checks of that branch count its terms." }
+  - { state: approved, definition: "The concept file is on the default branch without retired: a qualified human architect merged the pull request that added it." }
   - { state: retired, definition: "The concept file contains retired with a date. The file stays, so that its terms stay rejected." }
 terms:
   - { term: concept, status: preferred }
@@ -61,11 +62,11 @@ A concept file has no status of its own. Git records it:
 
 | Where the concept file is | Meaning |
 | --- | --- |
-| On the branch of an open glossary PR only | Proposed. Its terms count nowhere yet. |
-| On the default branch, without `retired` | Approved: a qualified human architect merged the glossary PR that added it. Its preferred term and its admitted terms without `use` or with `use: code` are counted terms. |
+| On a branch that is not merged into the default branch | Proposed. Its terms count only in the checks of that branch: the edit hook, the commit hook and the glossary check workflow on its pull request. |
+| On the default branch, without `retired` | Approved: a qualified human architect merged the pull request that added it. Its preferred term and its admitted terms without `use` or with `use: code` are counted terms. |
 | On the default branch, with `retired` | Retired. The file stays, so that its terms stay rejected. |
 
-The code owners file makes the qualified human architects the required reviewers of every glossary PR, once branch protection of the default branch requires a review from code owners. Generate it with `node <terminology>/scripts/code-owners-file.mjs` after every change to `qualified-human-architects`.
+The code owners file makes the qualified human architects the required reviewers of every pull request that changes a file under `glossary/`, once branch protection of the default branch requires a review from code owners. Generate it with `node <terminology>/scripts/code-owners-file.mjs` after every change to `qualified-human-architects`.
 
 ### Questions
 

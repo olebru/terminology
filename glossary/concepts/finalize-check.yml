@@ -1,0 +1,17 @@
+id: finalize-check
+contexts: [terminology]
+definition: >-
+  The mode of the glossary check that the terminologist runs before the pull request of a task and
+  that the glossary check workflow runs on the pull request. It checks a range and reports the
+  glossary findings of the range; a Contextive file or code owners file that differs from the
+  generated one; a file under glossary/ that does not parse; a concept that the range both adds and
+  retires; and a concept, term or general word that the range adds and that no changed file outside
+  glossary/, the Contextive file and the code owners file uses. It exits 1 on any of these except the
+  last kind, which it reports without changing the exit code.
+not: >-
+  The end review, which the terminologist does by reading the change, not by running a script.
+part-of: glossary-check
+terms:
+  - { term: finalize check, status: preferred }
+implemented-by:
+  files: [scripts/glossary-check.mjs, .github/workflows/glossary-check.yml]

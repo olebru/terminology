@@ -5,7 +5,7 @@ definition: >-
   qualified-human-architects and advisory-mode: the exempt paths as globs, the globs that each
   programming language id adds to the built-in extension map, the GitHub logins of the qualified
   human architects, and true for advisory mode. Adoption writes it with advisory-mode: true, and the
-  glossary check reads it from the default branch.
+  glossary check reads it from the same version of the project as the glossary.
 terms:
   - { term: glossary check configuration, status: preferred }
 implemented-by:

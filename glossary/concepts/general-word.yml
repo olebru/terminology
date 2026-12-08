@@ -2,8 +2,9 @@ id: general-word
 contexts: [terminology]
 definition: >-
   A word that a new declared name may contain without naming a concept: one line of
-  glossary/general-words.txt, in lowercase. Only a glossary PR adds or removes one; adoption writes
-  the first ones as the starting general words. A word that is by itself a counted term, or the
+  glossary/general-words.txt, in lowercase. The terminologist adds or removes one in the working branch of a task,
+  and the merge of its pull request approves the change; adoption writes the first ones as the
+  starting general words. A word that is by itself a counted term, or the
   regular plural of one, maps to the concepts of that term even when glossary/general-words.txt lists
   it.
 not: >-
