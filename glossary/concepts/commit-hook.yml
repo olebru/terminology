@@ -6,10 +6,9 @@ definition: >-
   reads the glossary from the index of the repository of that commit and fetches nothing, and skips
   every check when glossary/general-words.txt is absent from the index. It runs the glossary check on
   the staged files against HEAD and denies the commit on any finding, listing the first 25, and on
-  -a or --all. It also denies a commit whose staged Contextive file differs from the one generated
-  from the staged glossary. When the glossary cannot be read, it allows the commit and returns a
-  system message. In advisory mode it allows a commit with findings or with -a or --all and returns
-  them as additional context; a differing Contextive file stays denied.
+  -a or --all. When the glossary cannot be read, it allows the commit and returns a system message.
+  In advisory mode it allows a commit with findings or with -a or --all and returns them as
+  additional context.
 is-a: claude-code-hook
 terms:
   - { term: commit hook, status: preferred }

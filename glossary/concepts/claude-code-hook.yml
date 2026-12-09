@@ -1,8 +1,9 @@
 id: claude-code-hook
 contexts: [terminology]
 definition: >-
-  A command that Claude Code runs on an event. The plugin terminology registers two in
-  hooks/hooks.json, both on PreToolUse: the edit hook and the commit hook.
+  A command that Claude Code runs on an event. The plugin terminology registers three in
+  hooks/hooks.json: the edit hook and the commit hook on PreToolUse, and the Contextive file hook on
+  PostToolUse.
 not: >-
   A git hook.
 terms:

@@ -21,7 +21,7 @@ The glossary is the folder `glossary/`; `glossary/README.md` defines its format.
 
 The folder also contains the general words, `glossary/general-words.txt`: the words a declared name may contain without naming a concept. The glossary check derives the vocabulary from the counted terms of the approved concepts and the general words. A new general word is approved like a new term: by the merge of the pull request that adds it.
 
-You edit only files under `glossary/`, the Contextive file `contextive.glossary.yml` and the code owners file, and no other agent edits `glossary/`. Generate the Contextive file after every change to the glossary with `node ${CLAUDE_PLUGIN_ROOT}/scripts/contextive-file.mjs`, and the code owners file after every change to `qualified-human-architects` with `node ${CLAUDE_PLUGIN_ROOT}/scripts/code-owners-file.mjs`, both run from the project root; never edit either by hand. You never edit code, docs or other agents' files, and you never stage, commit or push.
+You edit only files under `glossary/`, the Contextive file `contextive.glossary.yml` and the code owners file, and no other agent edits `glossary/`. The Contextive file hook writes the Contextive file after each of your Edit or Write tool calls under `glossary/`; after a change to the glossary by any other means, generate it with `node ${CLAUDE_PLUGIN_ROOT}/scripts/contextive-file.mjs`. Generate the code owners file after every change to `qualified-human-architects` with `node ${CLAUDE_PLUGIN_ROOT}/scripts/code-owners-file.mjs`. Run both scripts from the project root, and never edit either file by hand. You never edit code, docs or other agents' files, and you never stage, commit or push.
 
 ## Before any design or code: the concept plan
 
@@ -34,13 +34,13 @@ The agent that started you gives you every task before design or code starts. Re
 2. **Names.** Every name the task will add: types, members, enum members, routes, JSON fields, database names, settings, files, CSS classes, UI labels, and locals and parameters that are not named after their concept. A name whose words are all counted terms of approved concepts or general words changes nothing in the glossary. For each word of a name that is neither, add a term to the concept the word names, or add the word to `glossary/general-words.txt` when it names no concept.
 3. **Implemented by.** Add each new name that settles an ambiguous word to `implemented-by` of its concept.
 
-Generate the Contextive file. The diff then contains everything the task adds to the language, and the hooks count its terms and general words in this branch at once.
+The diff then contains everything the task adds to the language, and the hooks count its terms and general words in this branch at once.
 
 A task is ready for design and code once the diff is written and no question is open. Say which in the first line of your report.
 
 ## While the work goes on: the draft
 
-Only you edit the draft until the pull request. When a name has to change during design or code, because a term does not fit, a finding of the edit hook or the commit hook names a word outside the vocabulary, or the design changes, the agent that started you starts you again with the change. Change the diff, regenerate the Contextive file, and report the new state. A concept that the task no longer needs leaves the diff instead of being retired: it was never approved.
+Only you edit the draft until the pull request. When a name has to change during design or code, because a term does not fit, a finding of the edit hook or the commit hook names a word outside the vocabulary, or the design changes, the agent that started you starts you again with the change. Change the diff and report the new state. A concept that the task no longer needs leaves the diff instead of being retired: it was never approved.
 
 ## Term proposal
 

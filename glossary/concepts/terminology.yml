@@ -2,8 +2,9 @@ id: terminology
 contexts: [terminology]
 definition: >-
   The repository olebru/terminology and the plugin it contains: the terminologist, the edit hook, the
-  commit hook, the glossary check, the glossary check workflow, the starting glossary and the scripts that generate the Contextive file, build the starting general words and
-  run adoption. The repository is also the marketplace olebru, and a project installs the plugin as
+  commit hook, the Contextive file hook, the glossary check, the glossary check workflow, the
+  starting glossary and the scripts that generate the Contextive file, build the starting general
+  words and run adoption. The repository is also the marketplace olebru, and a project installs the plugin as
   terminology@olebru.
 not: >-
   The terms of a project.

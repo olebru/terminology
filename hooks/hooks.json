@@ -1,5 +1,5 @@
 {
-  "description": "terminology: the edit hook runs the glossary check with the glossary of the working tree, and the commit hook with the glossary of the index.",
+  "description": "terminology: the edit hook runs the glossary check with the glossary of the working tree, the commit hook with the glossary of the index, and the Contextive file hook writes contextive.glossary.yml after each edit under glossary/.",
   "hooks": {
     "PreToolUse": [
       {
@@ -23,6 +23,19 @@
             "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/commit-hook.mjs"],
             "timeout": 60,
             "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/contextive-file-hook.mjs"],
+            "timeout": 10
           }
         ]
       }

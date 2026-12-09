@@ -27,17 +27,20 @@ function runHook(scriptName, project, input) {
   return { ...result, output: result.stdout.trim() === '' ? null : JSON.parse(result.stdout) };
 }
 
-test('hooks.json registers the edit hook and the commit hook as its only PreToolUse hooks and no other hook event', () => {
+test('hooks.json registers the edit hook and the commit hook on PreToolUse and the Contextive file hook on PostToolUse', () => {
   const { hooks } = JSON.parse(readFileSync(path.join(terminologyRoot, 'hooks/hooks.json'), 'utf8'));
-  assert.deepEqual(Object.keys(hooks), ['PreToolUse']);
+  assert.deepEqual(Object.keys(hooks), ['PreToolUse', 'PostToolUse']);
   const [edit, commit] = hooks.PreToolUse;
+  const [contextive] = hooks.PostToolUse;
+  assert.equal(contextive.matcher, 'Edit|Write');
+  assert.equal(contextive.hooks[0].timeout, 10);
   assert.equal(edit.matcher, 'Edit|Write');
   assert.equal(edit.hooks[0].timeout, 10);
   assert.equal(commit.matcher, 'Bash');
   assert.equal(commit.hooks[0].if, 'Bash(git *)');
   assert.equal(commit.hooks[0].timeout, 60);
   assert.equal(commit.hooks[0].onFailure, 'block');
-  for (const handler of [edit.hooks[0], commit.hooks[0]]) {
+  for (const handler of [edit.hooks[0], commit.hooks[0], contextive.hooks[0]]) {
     assert.equal(handler.command, 'node');
     const script = handler.args[0].replace('${CLAUDE_PLUGIN_ROOT}', terminologyRoot);
     assert.ok(existsSync(script), script);
@@ -266,17 +269,53 @@ test('the commit hook reads the glossary from the index, not from the working tr
   assert.equal(result.output.systemMessage, undefined);
 });
 
-test('the commit hook denies a staged Contextive file that differs from the generated one and allows a matching one', async t => {
+test('the commit hook allows a staged Contextive file that differs from the generated one', t => {
   const project = createProject();
   t.after(project.remove);
   writeProjectFile(project.root, 'contextive.glossary.yml', 'contexts: []\n');
   runGit(project.root, ['add', 'contextive.glossary.yml']);
-  const differing = runHook('commit-hook.mjs', project, bashInput(project, 'git commit -m "Add the Contextive file"'));
-  assert.match(differing.output.hookSpecificOutput.permissionDecisionReason, /staged contextive\.glossary\.yml differs/);
-  writeProjectFile(project.root, 'contextive.glossary.yml', contextiveFile(await readGlossaryFromFolder(project.root)));
-  runGit(project.root, ['add', 'contextive.glossary.yml']);
-  const matching = runHook('commit-hook.mjs', project, bashInput(project, 'git commit -m "Add the Contextive file"'));
-  assert.equal(matching.output, null);
+  const result = runHook('commit-hook.mjs', project, bashInput(project, 'git commit -m "Add the Contextive file"'));
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.output, null);
+});
+
+function postEditInput(project, filePath) {
+  return JSON.stringify({ cwd: project.root, hook_event_name: 'PostToolUse', tool_name: 'Edit', tool_input: { file_path: path.join(project.root, filePath) }, tool_response: {} });
+}
+
+test('the Contextive file hook writes the Contextive file after an edit under glossary/ and returns additional context', async t => {
+  const project = createProject();
+  t.after(project.remove);
+  writeProjectFile(project.root, 'glossary/general-words.txt', 'glossary\nterm\n');
+  const result = runHook('contextive-file-hook.mjs', project, postEditInput(project, 'glossary/general-words.txt'));
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.output.hookSpecificOutput.hookEventName, 'PostToolUse');
+  assert.match(result.output.hookSpecificOutput.additionalContext, /wrote contextive\.glossary\.yml/);
+  assert.equal(readFileSync(path.join(project.root, 'contextive.glossary.yml'), 'utf8'), contextiveFile(await readGlossaryFromFolder(project.root)));
+  const again = runHook('contextive-file-hook.mjs', project, postEditInput(project, 'glossary/general-words.txt'));
+  assert.equal(again.output, null);
+});
+
+test('the Contextive file hook writes nothing after an edit outside glossary/ or without the general words', t => {
+  const project = createProject();
+  t.after(project.remove);
+  const outside = runHook('contextive-file-hook.mjs', project, postEditInput(project, 'src/check.js'));
+  assert.equal(outside.output, null);
+  assert.equal(existsSync(path.join(project.root, 'contextive.glossary.yml')), false);
+  const withoutGeneralWords = createProject({ generalWords: null });
+  t.after(withoutGeneralWords.remove);
+  const result = runHook('contextive-file-hook.mjs', withoutGeneralWords, postEditInput(withoutGeneralWords, 'glossary/contexts.yml'));
+  assert.equal(result.output, null);
+  assert.equal(existsSync(path.join(withoutGeneralWords.root, 'contextive.glossary.yml')), false);
+});
+
+test('the Contextive file hook returns a system message when the glossary does not parse', t => {
+  const project = createProject();
+  t.after(project.remove);
+  writeProjectFile(project.root, 'glossary/concepts/term.yml', 'id: term\nterms: [\n');
+  const result = runHook('contextive-file-hook.mjs', project, postEditInput(project, 'glossary/concepts/term.yml'));
+  assert.equal(result.status, 0);
+  assert.match(result.output.systemMessage, /Contextive file hook failed/);
 });
 
 test('the commit hook exits 1 when the script fails, so that onFailure blocks the commit', t => {
