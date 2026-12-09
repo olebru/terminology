@@ -87,6 +87,16 @@ Terminology 2.0 changes the concept file: `kind-of` is now `is-a`; `status`, `ap
 
 Adoption before 2.1 copied terminology's own concepts (glossary check, edit hook, declared name, default branch and others) into `glossary/concepts/` and added the context `terminology`, which covers `.claude/**`. Their terms then counted in the project and their rejected words applied to the project's own agent files. 2.1 stops this. To clean an adopted project, run `node ../terminology/scripts/migrate.mjs` from its root with a checkout at `v2.1.0`: it removes every concept file whose definition and contexts are unchanged from a released starting glossary, removes the context `terminology` when no remaining concept uses it and its paths are unchanged, and lists the concepts it kept because a qualified human architect changed them. Ask about each listed line through the AskUserQuestion tool, then open one pull request with the result.
 
+## Upgrade from 2.x to 3.0
+
+Terminology 3.0 drops the pull request that changed only `glossary/` and was merged before code. The terminologist drafts the glossary diff of a task in the working branch before design and code, changes it whenever a name changes, and finalizes it before the pull request; the diff ships in the pull request with the code, and the merge of that pull request approves it. The edit hook reads the glossary from the working tree, the commit hook from the index, and the glossary check workflow from the merge commit of the pull request, so a commit or a pull request may change `glossary/` together with other files. The hook on the SessionStart event and its fetch of the default branch are removed. Outside advisory mode, the edit hook denies an edit under `glossary/` when its hook input names a Claude Code agent other than `terminology:terminologist`. The concept file format is unchanged: 2.x glossaries stay valid.
+
+1. Update the plugin to 3.0.0 and change the workflow reference to `@v3.0.0`.
+2. Remove from the project's instructions (`CLAUDE.md`, agent briefs, docs) every step that requires a pull request that changes only `glossary/` and is merged before code, a commit that changes only `glossary/`, or a follow-up commit that records an approval.
+3. Start the terminologist before design and code, whenever a name has to change, and before the pull request, so that it finalizes the glossary diff. An agent that would otherwise edit `glossary/` starts the terminologist instead.
+
+Branch protection stays as it is: the glossary check is a required status check, and a review from code owners covers every pull request that changes `glossary/`.
+
 ## Versions
 
 A release is a tag `vX.Y.Z` whose commit has `"version": "X.Y.Z"` in `.claude-plugin/plugin.json`. A project calls the workflow at the same tag. `release-check.sh` validates the plugin, runs the tests and measures the edit hook before a tag.
