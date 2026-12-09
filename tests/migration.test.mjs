@@ -62,7 +62,7 @@ test('migrate.mjs migrates every concept file, prints what a qualified human arc
   const result = runScript('migrate.mjs', { cwd: project.root });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /^migrated glossary\/concepts\/commit-hook\.yml$/m);
-  assert.match(result.stdout, /^queue: had the status as-is; merging the glossary PR approves it$/m);
+  assert.match(result.stdout, /^queue: had the status as-is; merging the pull request with this change approves it$/m);
   assert.match(result.stdout, /^commit-hook: removed the question: Does the hook also run on git merge\?/m);
   assert.match(result.stdout, /AskUserQuestion/);
   assert.equal(parse(readFileSync(path.join(project.root, 'glossary/concepts/queue.yml'), 'utf8')).status, undefined);

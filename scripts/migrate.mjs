@@ -131,7 +131,7 @@ export async function migrate(root, date) {
     report.push(`migrated ${glossaryFolder}/concepts/${fileName}`);
     const id = result.concept.id ?? fileName.replace(/\.yml$/u, '');
     if (result.status === 'as-is' || result.status === 'proposed') {
-      reviewLines.push(`${id}: had the status ${result.status}; merging the glossary PR approves it`);
+      reviewLines.push(`${id}: had the status ${result.status}; merging the pull request with this change approves it`);
     }
     for (const text of result.questions) {
       reviewLines.push(`${id}: removed the question: ${text}`);
@@ -141,7 +141,7 @@ export async function migrate(root, date) {
   writeFileSync(path.join(root, contextiveFilePath), contextiveFile(glossary));
   report.push('wrote ' + contextiveFilePath);
   if (reviewLines.length > 0) {
-    report.push('', 'Ask a qualified human architect about each line below through the AskUserQuestion tool before the glossary PR:', ...reviewLines);
+    report.push('', 'Ask a qualified human architect about each line below through the AskUserQuestion tool before the pull request:', ...reviewLines);
   }
   return report;
 }

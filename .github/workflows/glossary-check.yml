@@ -36,29 +36,27 @@ jobs:
 
       - name: Run the glossary check on the changed commits
         env:
-          EVENT_NAME: ${{ github.event_name }}
           PULL_REQUEST_BASE: ${{ github.event.pull_request.base.sha }}
           PUSH_BEFORE: ${{ github.event.before }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
-          glossary="origin/${DEFAULT_BRANCH:?the event has no default branch}"
-          if [ -n "${PULL_REQUEST_BASE:-}" ]; then
+          if [ -n "${PULL_REQUEST_BASE:-}" ] && git rev-parse --verify --quiet HEAD^2 >/dev/null; then
+            base=$(git rev-parse HEAD^1)
+          elif [ -n "${PULL_REQUEST_BASE:-}" ]; then
             base=$(git merge-base "$PULL_REQUEST_BASE" HEAD)
           elif [ -n "${PUSH_BEFORE:-}" ] && git cat-file -e "${PUSH_BEFORE}^{commit}" 2>/dev/null; then
             base="$PUSH_BEFORE"
           else
-            base=$(git merge-base "$glossary" HEAD)
+            base=$(git merge-base "origin/${DEFAULT_BRANCH:?the event has no default branch}" HEAD)
           fi
-          node .terminology/scripts/glossary-check.mjs --range "$base..HEAD" --glossary "$glossary"
+          node .terminology/scripts/glossary-check.mjs --range "$base..HEAD"
 
       - name: Compare the Contextive file with the generated one
-        env:
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
-          if ! git cat-file -e "origin/${DEFAULT_BRANCH}:glossary/general-words.txt" 2>/dev/null; then
-            echo "glossary/general-words.txt is absent on origin/${DEFAULT_BRANCH}; the glossary check skips every check."
+          if ! git cat-file -e "HEAD:glossary/general-words.txt" 2>/dev/null; then
+            echo "glossary/general-words.txt is absent from HEAD; the glossary check skips every check."
             exit 0
           fi
           node .terminology/scripts/contextive-file.mjs
@@ -69,12 +67,10 @@ jobs:
           fi
 
       - name: Compare the code owners file with the generated one
-        env:
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
-          if ! git cat-file -e "origin/${DEFAULT_BRANCH}:glossary/general-words.txt" 2>/dev/null; then
-            echo "glossary/general-words.txt is absent on origin/${DEFAULT_BRANCH}; the glossary check skips every check."
+          if ! git cat-file -e "HEAD:glossary/general-words.txt" 2>/dev/null; then
+            echo "glossary/general-words.txt is absent from HEAD; the glossary check skips every check."
             exit 0
           fi
           node .terminology/scripts/code-owners-file.mjs --check

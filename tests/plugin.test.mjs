@@ -39,10 +39,11 @@ test('the terminologist is a project-neutral Claude Code agent', () => {
   const [, frontMatter, body] = text.split(/^---$/m);
   const fields = parse(frontMatter);
   assert.equal(fields.name, 'terminologist');
-  assert.match(fields.description, /^Keeps the glossary of the project \(glossary\/\)/);
+  assert.match(fields.description, /^Writes the glossary of the project \(glossary\/\), the only Claude Code agent that edits it/);
   assert.equal(fields.tools, 'Read, Grep, Glob, Bash, Edit, Write');
   assert.match(body, /\$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/contextive-file\.mjs/);
-  assert.match(body, /git show origin\/HEAD:glossary\/concepts\/<id>\.yml/);
+  assert.match(body, /Read it in the working tree of the branch of the task/);
+  assert.doesNotMatch(body, /origin\/HEAD:glossary/);
   assert.doesNotMatch(text, /\b(Ole|Glimt|he|him|his|she|her)\b/);
 });
 

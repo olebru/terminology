@@ -1,8 +1,4 @@
-import { execFileSync, spawn } from 'node:child_process';
-import { statSync } from 'node:fs';
-import path from 'node:path';
-
-export const fetchIntervalMilliseconds = 5 * 60 * 1000;
+import { execFileSync } from 'node:child_process';
 
 export function git(root, args, input, timeout) {
   return execFileSync('git', args, {
@@ -63,33 +59,4 @@ export function defaultBranch(root) {
   const remoteHead = gitOrNull(root, ['ls-remote', '--symref', 'origin', 'HEAD'], undefined, 5000);
   const match = remoteHead?.match(/^ref: refs\/heads\/(\S+)\tHEAD$/m);
   return match ? match[1] : null;
-}
-
-export function fetchDefaultBranch(root, branch, timeoutMilliseconds) {
-  return gitOrNull(root, ['fetch', '--quiet', '--no-tags', 'origin', branch], undefined, timeoutMilliseconds) !== null;
-}
-
-export function fetchDefaultBranchInBackground(root, branch) {
-  const args = branch ? ['fetch', '--quiet', '--no-tags', 'origin', branch] : ['fetch', '--quiet', '--no-tags', 'origin'];
-  const child = spawn('git', args, { cwd: root, detached: true, stdio: 'ignore' });
-  child.unref();
-}
-
-export function lastFetchTime(root) {
-  const fetchHead = gitOrNull(root, ['rev-parse', '--git-path', 'FETCH_HEAD']);
-  if (fetchHead === null) {
-    return 0;
-  }
-  try {
-    return statSync(path.resolve(root, fetchHead.trim())).mtimeMs;
-  } catch {
-    return 0;
-  }
-}
-
-export function fetchDefaultBranchAfterFetchInterval(root, branch, now = Date.now(), timeoutMilliseconds) {
-  if (now - lastFetchTime(root) < fetchIntervalMilliseconds) {
-    return true;
-  }
-  return fetchDefaultBranch(root, branch, timeoutMilliseconds);
 }

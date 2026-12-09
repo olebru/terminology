@@ -15,9 +15,9 @@ test('splitIntoWords drops numbers and single letters', () => {
   assert.deepEqual(splitIntoWords('--glossary-check'), ['glossary', 'check']);
 });
 
-test('termWords keeps every word of a term', () => {
+test('termWords returns every word of a term', () => {
   assert.deepEqual(termWords('Claude Code agent'), ['claude', 'code', 'agent']);
-  assert.deepEqual(termWords('glossary PR'), ['glossary', 'pr']);
+  assert.deepEqual(termWords('finalize check'), ['finalize', 'check']);
 });
 
 test('textWords returns each word with its offset', () => {

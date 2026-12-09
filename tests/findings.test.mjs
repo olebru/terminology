@@ -7,7 +7,7 @@ const conceptPlanRejectedTerm = rejectedTerm('concept-plan');
 
 function glossaryWith(concepts) {
   return {
-    treeId: null,
+    contentId: null,
     contexts: [
       { id: 'terminology', description: '', paths: ['.claude/**', 'docs/**', 'src/**'] },
       { id: 'web', description: '', paths: ['web/**'] },
@@ -150,6 +150,19 @@ test('a word outside the counted terms and the general words is a word outside t
   assert.deepEqual(findingsForFile('src/check.js', '', 'const glossaryCheckCache = 1;\n', { ...glossaryWith([concept]), generalWords: ['text'] }), [
     { path: 'src/check.js', line: 1, rule: wordOutsideTheVocabulary, word: 'cache', name: 'glossaryCheckCache' },
   ]);
+});
+
+test('a rejected word of a retired concept without a preferred term names no replacement and prints the note of the term', () => {
+  const retired = {
+    id: 'pull-list',
+    retired: '2026-12-08',
+    contexts: ['terminology'],
+    terms: [{ term: 'pull list', status: 'rejected', note: 'Nothing replaces it.' }],
+  };
+  const glossary = glossaryWith([retired]);
+  const findings = findingsForFile('docs/glossary.md', '', 'the pull list\n', glossary);
+  assert.equal(findings[0].replacement, null);
+  assert.equal(formatFinding(findings[0], glossary), 'docs/glossary.md:1: rejected word "pull list" of the concept pull-list, which has no preferred term: Nothing replaces it.');
 });
 
 test('a preferred term of a retired concept is not counted', () => {

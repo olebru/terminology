@@ -1,5 +1,5 @@
 import { declaredNames, hideCommentsAndStringLiterals, programmingLanguageOf } from './declared-names.mjs';
-import { conceptsByTerm, implementingConcepts, preferredTerm, termAppliesToPath } from './glossary.mjs';
+import { conceptsByTerm, implementingConcepts, termAppliesToPath } from './glossary.mjs';
 import { lineAt, lineStarts, splitIntoWords, termWords, textWords } from './words.mjs';
 
 export const wordOutsideTheVocabulary = 'word outside the vocabulary';
@@ -157,7 +157,10 @@ export function declaredNameText(text, filePath, glossary) {
 }
 
 function replacementTerm(concept, term) {
-  return term.status === 'retired' && term['replaced-by'] ? term['replaced-by'] : preferredTerm(concept);
+  if (term.status === 'retired' && term['replaced-by']) {
+    return term['replaced-by'];
+  }
+  return (concept.terms ?? []).find(candidate => candidate.status === 'preferred')?.term ?? null;
 }
 
 function rejectedWordFindings(filePath, before, after, glossary) {
@@ -186,6 +189,7 @@ function rejectedWordFindings(filePath, before, after, glossary) {
       word: String(found.entry.term.term),
       concept: found.entry.concept.id,
       replacement: replacementTerm(found.entry.concept, found.entry.term),
+      note: found.entry.term.note ?? null,
     }));
 }
 
@@ -201,6 +205,9 @@ export function findingsForFile(filePath, before, after, glossary) {
 export function formatFinding(finding, glossary) {
   const location = finding.path + ':' + finding.line;
   if (finding.rule === rejectedWord) {
+    if (finding.replacement === null) {
+      return `${location}: ${finding.rule} "${finding.word}" of the concept ${finding.concept}, which has no preferred term` + (finding.note ? `: ${finding.note}` : '');
+    }
     return `${location}: ${finding.rule} "${finding.word}" of the concept ${finding.concept}; use "${finding.replacement}"`;
   }
   const text = `${location}: ${finding.rule} "${finding.word}" in the declared name ${finding.name}`;
