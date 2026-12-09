@@ -6,7 +6,8 @@ import {
   conceptsByTerm,
   contextsCoveringPath,
   countedTerms,
-  glossaryAndOtherPaths,
+  glossaryContentId,
+  glossaryFilesFromFolder,
   globToRegularExpression,
   hasMigrationKey,
   implementingConcepts,
@@ -48,24 +49,6 @@ test('parseGlossary sets advisoryMode only for advisory-mode: true', async () =>
   assert.equal(await advisoryMode('exempt-paths: []\n'), false);
 });
 
-test('glossaryAndOtherPaths counts the Contextive file as a glossary file', () => {
-  assert.equal(glossaryAndOtherPaths(['glossary/concepts/term.yml', 'contextive.glossary.yml']), null);
-  assert.equal(glossaryAndOtherPaths(['src/check.js']), null);
-  assert.deepEqual(glossaryAndOtherPaths(['glossary/general-words.txt', 'src/check.js']), {
-    glossaryPaths: ['glossary/general-words.txt'],
-    otherPaths: ['src/check.js'],
-  });
-});
-
-test('glossaryAndOtherPaths counts a code owners file as neither a glossary file nor another file', () => {
-  assert.equal(glossaryAndOtherPaths(['glossary/glossary-check.yml', '.github/CODEOWNERS']), null);
-  assert.equal(glossaryAndOtherPaths(['docs/CODEOWNERS', 'src/check.js']), null);
-  assert.deepEqual(glossaryAndOtherPaths(['glossary/glossary-check.yml', 'CODEOWNERS', 'src/check.js']), {
-    glossaryPaths: ['glossary/glossary-check.yml'],
-    otherPaths: ['src/check.js'],
-  });
-});
-
 test('hasMigrationKey matches a concept with status, approved, kind-of or questions', () => {
   assert.equal(hasMigrationKey({ id: 'term', status: 'approved' }), true);
   assert.equal(hasMigrationKey({ id: 'term', 'kind-of': 'concept' }), true);
@@ -74,42 +57,49 @@ test('hasMigrationKey matches a concept with status, approved, kind-of or questi
   assert.equal(hasMigrationKey(null), false);
 });
 
-test('readGlossaryFromRef reads the glossary from the default branch and stores the glossary cache', async t => {
+test('readGlossaryFromRef reads the glossary from a ref and stores the glossary cache under its content id', async t => {
   const project = createProject();
   t.after(project.remove);
-  const first = await readGlossaryFromRef(project.root, 'refs/remotes/origin/main', project.dataFolder);
+  const first = await readGlossaryFromRef(project.root, 'HEAD', project.dataFolder);
   assert.equal(first.readable, true);
   assert.deepEqual(first.glossary.generalWords, testGeneralWords);
   assert.equal(first.glossary.contexts[0].id, 'terminology');
   assert.ok(first.glossary.concepts.some(concept => concept.id === 'glossary'));
   assert.deepEqual(first.glossary.configuration.exemptPaths, ['**/Migrations/**']);
-  assert.match(first.glossary.treeId, /^[0-9a-f]{40,64}$/);
+  assert.equal(first.glossary.contentId, glossaryContentId(glossaryFilesFromFolder(project.root)));
   const cacheFolder = path.join(project.dataFolder, 'glossary-cache');
   const [cacheFile] = readdirSync(cacheFolder);
-  assert.equal(cacheFile, first.glossary.treeId + '.json');
+  assert.equal(cacheFile, first.glossary.contentId + '.json');
   const cached = JSON.parse(readFileSync(path.join(cacheFolder, cacheFile), 'utf8'));
   cached.generalWords = ['cache'];
   writeFileSync(path.join(cacheFolder, cacheFile), JSON.stringify(cached));
-  const second = await readGlossaryFromRef(project.root, 'refs/remotes/origin/main', project.dataFolder);
+  const second = await readGlossaryFromRef(project.root, 'HEAD', project.dataFolder);
   assert.deepEqual(second.glossary.generalWords, ['cache']);
 });
 
-test('readGlossaryFromRef keeps the glossary caches of two projects apart', async t => {
+test('glossaryContentId changes with the path or the text of a glossary file', () => {
+  const files = new Map([['glossary/general-words.txt', 'glossary\n']]);
+  assert.match(glossaryContentId(files), /^[0-9a-f]{64}$/);
+  assert.notEqual(glossaryContentId(files), glossaryContentId(new Map([['glossary/general-words.txt', 'glossary\nterm\n']])));
+  assert.notEqual(glossaryContentId(files), glossaryContentId(new Map([['glossary/contexts.yml', 'glossary\n']])));
+});
+
+test('readGlossaryFromRef reads separate glossary caches for two projects with different glossaries', async t => {
   const first = createProject({ generalWords: ['first'] });
   const second = createProject({ generalWords: ['second'] });
   t.after(first.remove);
   t.after(second.remove);
-  const firstGlossary = await readGlossaryFromRef(first.root, 'refs/remotes/origin/main', first.dataFolder);
-  const secondGlossary = await readGlossaryFromRef(second.root, 'refs/remotes/origin/main', first.dataFolder);
+  const firstGlossary = await readGlossaryFromRef(first.root, 'HEAD', first.dataFolder);
+  const secondGlossary = await readGlossaryFromRef(second.root, 'HEAD', first.dataFolder);
   assert.deepEqual(firstGlossary.glossary.generalWords, ['first']);
   assert.deepEqual(secondGlossary.glossary.generalWords, ['second']);
-  assert.notEqual(firstGlossary.glossary.treeId, secondGlossary.glossary.treeId);
+  assert.notEqual(firstGlossary.glossary.contentId, secondGlossary.glossary.contentId);
 });
 
 test('readGlossaryFromRef returns no glossary when the general words are absent', async t => {
   const project = createProject({ generalWords: null });
   t.after(project.remove);
-  const result = await readGlossaryFromRef(project.root, 'refs/remotes/origin/main', project.dataFolder);
+  const result = await readGlossaryFromRef(project.root, 'HEAD', project.dataFolder);
   assert.deepEqual(result, { readable: true, glossary: null });
 });
 

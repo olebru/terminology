@@ -1,19 +1,6 @@
 {
-  "description": "terminology: the session start hook fetches the default branch, the edit hook and the commit hook run the glossary check.",
+  "description": "terminology: the edit hook runs the glossary check with the glossary of the working tree, and the commit hook with the glossary of the index.",
   "hooks": {
-    "SessionStart": [
-      {
-        "matcher": "startup|resume",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node",
-            "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/session-start-hook.mjs"],
-            "async": true
-          }
-        ]
-      }
-    ],
     "PreToolUse": [
       {
         "matcher": "Edit|Write",

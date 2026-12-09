@@ -6,7 +6,7 @@ import test from 'node:test';
 import { parse } from '../vendor/yaml/dist/index.js';
 import { contextiveFile } from '../scripts/contextive-file.mjs';
 import { readGlossaryFromFolder } from '../scripts/lib/glossary.mjs';
-import { createProject, runGit, terminologyRoot, writeProjectFile } from './project.mjs';
+import { createProject, runGit, terminologyRoot, testGeneralWords, writeProjectFile } from './project.mjs';
 
 function workflow(name) {
   return parse(readFileSync(path.join(terminologyRoot, '.github/workflows', name), 'utf8'));
@@ -50,26 +50,34 @@ test('ci runs the tests and the glossary check on ubuntu-latest only', () => {
   assert.doesNotMatch(readFileSync(path.join(terminologyRoot, '.github/workflows/ci.yml'), 'utf8'), /self-hosted/);
 });
 
-test('the check step checks the commits of a pull request against the default branch', t => {
-  const project = projectWithScripts({ 'src/check.js': 'const wordText = 1;\n' });
+test('the check step checks a pull request from the first parent of its merge commit with the glossary of the merge commit', t => {
+  const project = projectWithScripts({ 'src/check.js': 'const wordText = 1;\n', 'src/other.js': 'const wordText = 1;\n' });
   t.after(project.remove);
-  const base = runGit(project.root, ['rev-parse', 'HEAD']).trim();
-  writeProjectFile(project.root, 'src/check.js', 'const wordText = 1;\nconst textFinding = 2;\n');
-  runGit(project.root, ['commit', '--quiet', '--all', '-m', 'Add a finding']);
-  const result = runStep(checkStep, project, { EVENT_NAME: 'pull_request', PULL_REQUEST_BASE: base, PUSH_BEFORE: '', DEFAULT_BRANCH: 'main' });
+  const previousBase = runGit(project.root, ['rev-parse', 'HEAD']).trim();
+  runGit(project.root, ['switch', '--quiet', '-c', 'change']);
+  writeProjectFile(project.root, 'glossary/general-words.txt', [...testGeneralWords, 'finding'].sort().join('\n') + '\n');
+  writeProjectFile(project.root, 'src/check.js', 'const wordText = 1;\nconst textFinding = 2;\nconst textResult = 3;\n');
+  runGit(project.root, ['commit', '--quiet', '--all', '-m', 'Add a general word and its use']);
+  runGit(project.root, ['switch', '--quiet', 'main']);
+  writeProjectFile(project.root, 'src/other.js', 'const wordText = 1;\nconst textOutcome = 2;\n');
+  runGit(project.root, ['commit', '--quiet', '--all', '-m', 'Change the default branch after the event']);
+  runGit(project.root, ['merge', '--quiet', '--no-ff', '-m', 'Merge the pull request', 'change']);
+  const result = runStep(checkStep, project, { PULL_REQUEST_BASE: previousBase, PUSH_BEFORE: '', DEFAULT_BRANCH: 'main' });
   assert.equal(result.status, 1, result.stderr);
-  assert.match(result.stdout, /src\/check\.js:2: word outside the vocabulary "finding"/);
+  assert.match(result.stdout, /src\/check\.js:3: word outside the vocabulary "result"/);
+  assert.doesNotMatch(result.stdout, /"finding"/);
+  assert.doesNotMatch(result.stdout, /src\/other\.js/);
 });
 
 test('the check step falls back to the merge base with the default branch for a new branch', t => {
   const project = projectWithScripts({ 'src/check.js': 'const wordText = 1;\n' });
   t.after(project.remove);
-  writeProjectFile(project.root, 'glossary/general-words.txt', 'glossary\n');
-  writeProjectFile(project.root, 'src/check.js', 'const wordText = 2;\n');
-  runGit(project.root, ['commit', '--quiet', '--all', '-m', 'Mix the glossary with code']);
-  const result = runStep(checkStep, project, { EVENT_NAME: 'push', PULL_REQUEST_BASE: '', PUSH_BEFORE: '0'.repeat(40), DEFAULT_BRANCH: 'main' });
+  runGit(project.root, ['switch', '--quiet', '-c', 'change']);
+  writeProjectFile(project.root, 'src/check.js', 'const wordText = 1;\nconst textFinding = 2;\n');
+  runGit(project.root, ['commit', '--quiet', '--all', '-m', 'Add a finding']);
+  const result = runStep(checkStep, project, { PULL_REQUEST_BASE: '', PUSH_BEFORE: '0'.repeat(40), DEFAULT_BRANCH: 'main' });
   assert.equal(result.status, 1, result.stderr);
-  assert.match(result.stdout, /also changes: src\/check\.js/);
+  assert.match(result.stdout, /src\/check\.js:2: word outside the vocabulary "finding"/);
 });
 
 test('the Contextive step fails on a committed Contextive file that differs from the generated one', async t => {

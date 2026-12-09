@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { commitsAll, gitCommits } from '../scripts/commit-hook.mjs';
+import { terminologistName } from '../scripts/edit-hook.mjs';
 import { contextiveFile } from '../scripts/contextive-file.mjs';
 import { readGlossaryFromFolder } from '../scripts/lib/glossary.mjs';
-import { createProject, rejectedTerm, runGit, runScript, terminologyRoot, writeProjectFile } from './project.mjs';
+import { createProject, rejectedTerm, runGit, runScript, terminologyRoot, testGeneralWords, writeProjectFile } from './project.mjs';
 
 function editInput(project, filePath, content) {
   return JSON.stringify({
@@ -26,11 +27,9 @@ function runHook(scriptName, project, input) {
   return { ...result, output: result.stdout.trim() === '' ? null : JSON.parse(result.stdout) };
 }
 
-test('hooks.json registers the session start hook, the edit hook and the commit hook', () => {
+test('hooks.json registers the edit hook and the commit hook as its only PreToolUse hooks and no other hook event', () => {
   const { hooks } = JSON.parse(readFileSync(path.join(terminologyRoot, 'hooks/hooks.json'), 'utf8'));
-  const [sessionStart] = hooks.SessionStart;
-  assert.equal(sessionStart.matcher, 'startup|resume');
-  assert.equal(sessionStart.hooks[0].async, true);
+  assert.deepEqual(Object.keys(hooks), ['PreToolUse']);
   const [edit, commit] = hooks.PreToolUse;
   assert.equal(edit.matcher, 'Edit|Write');
   assert.equal(edit.hooks[0].timeout, 10);
@@ -38,7 +37,7 @@ test('hooks.json registers the session start hook, the edit hook and the commit 
   assert.equal(commit.hooks[0].if, 'Bash(git *)');
   assert.equal(commit.hooks[0].timeout, 60);
   assert.equal(commit.hooks[0].onFailure, 'block');
-  for (const handler of [sessionStart.hooks[0], edit.hooks[0], commit.hooks[0]]) {
+  for (const handler of [edit.hooks[0], commit.hooks[0]]) {
     assert.equal(handler.command, 'node');
     const script = handler.args[0].replace('${CLAUDE_PLUGIN_ROOT}', terminologyRoot);
     assert.ok(existsSync(script), script);
@@ -88,21 +87,55 @@ test('the edit hook allows an edit without findings', t => {
   assert.equal(result.output, null);
 });
 
-test('the edit hook skips every check when the general words are absent on the default branch', t => {
+test('the edit hook skips every check when the general words are absent from the working tree', t => {
   const project = createProject({ generalWords: null });
   t.after(project.remove);
   const result = runHook('edit-hook.mjs', project, editInput(project, 'src/check.js', 'const textFinding = 1;\n'));
   assert.equal(result.output, null);
 });
 
-test('the edit hook allows the edit with a system message when the glossary cannot be read', t => {
+test('the edit hook reads the glossary from the working tree, with uncommitted changes and without a fetch', t => {
   const project = createProject();
   t.after(project.remove);
   runGit(project.root, ['remote', 'remove', 'origin']);
+  writeProjectFile(project.root, 'glossary/general-words.txt', [...testGeneralWords, 'finding'].sort().join('\n') + '\n');
   const result = runHook('edit-hook.mjs', project, editInput(project, 'src/check.js', 'const textFinding = 1;\n'));
   assert.equal(result.status, 0);
-  assert.equal(result.output.hookSpecificOutput, undefined);
-  assert.match(result.output.systemMessage, /cannot be resolved/);
+  assert.equal(result.output, null);
+});
+
+function glossaryEditInput(project, claudeCodeAgent) {
+  const input = JSON.parse(editInput(project, 'glossary/general-words.txt', 'glossary\n'));
+  return JSON.stringify(claudeCodeAgent === undefined ? input : { ...input, agent_id: 'a1', agent_type: claudeCodeAgent });
+}
+
+test('the edit hook denies an edit under glossary/ from an agent other than the terminologist', t => {
+  const project = createProject();
+  t.after(project.remove);
+  const result = runHook('edit-hook.mjs', project, glossaryEditInput(project, 'Explore'));
+  assert.equal(result.output.hookSpecificOutput.permissionDecision, 'deny');
+  assert.match(result.output.hookSpecificOutput.permissionDecisionReason, /only from the agent terminology:terminologist; this edit of glossary\/general-words\.txt comes from the agent Explore/);
+});
+
+test('the edit hook allows an edit under glossary/ from the terminologist and from a hook input without an agent type', t => {
+  const project = createProject();
+  t.after(project.remove);
+  assert.equal(runHook('edit-hook.mjs', project, glossaryEditInput(project, terminologistName)).output, null);
+  assert.equal(runHook('edit-hook.mjs', project, glossaryEditInput(project, undefined)).output, null);
+});
+
+test('the edit hook in advisory mode allows an edit under glossary/ from another agent and returns the reason as additional context', t => {
+  const project = createProject({ advisoryMode: true });
+  t.after(project.remove);
+  const result = runHook('edit-hook.mjs', project, glossaryEditInput(project, 'Explore'));
+  assert.equal(result.output.hookSpecificOutput.permissionDecision, undefined);
+  assert.match(result.output.hookSpecificOutput.additionalContext, /comes from the agent Explore/);
+});
+
+test('the edit hook allows an edit under glossary/ from another agent when the general words are absent', t => {
+  const project = createProject({ generalWords: null });
+  t.after(project.remove);
+  assert.equal(runHook('edit-hook.mjs', project, glossaryEditInput(project, 'Explore')).output, null);
 });
 
 test('the edit hook allows the edit when the script fails', t => {
@@ -209,27 +242,28 @@ test('the commit hook in advisory mode allows staged findings and -a and returns
   assert.match(result.output.hookSpecificOutput.additionalContext, /src\/check\.js:1: word outside the vocabulary "finding"/);
 });
 
-test('the commit hook in advisory mode denies a commit that mixes glossary/ with other files and lists the advisory findings in the reason', t => {
-  const project = createProject({ advisoryMode: true });
+test('the commit hook allows a commit that changes glossary/ together with other files and checks them against the staged glossary', t => {
+  const project = createProject();
   t.after(project.remove);
-  writeProjectFile(project.root, 'glossary/general-words.txt', 'glossary\ntext\n');
+  writeProjectFile(project.root, 'glossary/general-words.txt', [...testGeneralWords, 'finding'].sort().join('\n') + '\n');
   writeProjectFile(project.root, 'src/check.js', 'const textFinding = 1;\n');
   runGit(project.root, ['add', '--all']);
   const result = runHook('commit-hook.mjs', project, bashInput(project, 'git commit -m "Change"'));
-  assert.equal(result.output.hookSpecificOutput.permissionDecision, 'deny');
-  assert.match(result.output.hookSpecificOutput.permissionDecisionReason, /also changes: src\/check\.js/);
-  assert.match(result.output.hookSpecificOutput.permissionDecisionReason, /allowed these findings in advisory mode/);
-  assert.equal(result.output.hookSpecificOutput.additionalContext, undefined);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.output, null);
 });
 
-test('the commit hook denies a commit that mixes glossary/ with other files', t => {
+test('the commit hook reads the glossary from the index, not from the working tree or the remote', t => {
   const project = createProject();
   t.after(project.remove);
-  writeProjectFile(project.root, 'glossary/general-words.txt', 'glossary\ntext\n');
-  writeProjectFile(project.root, 'src/check.js', 'const wordText = 1;\n');
-  runGit(project.root, ['add', '--all']);
-  const result = runHook('commit-hook.mjs', project, bashInput(project, 'git commit -m "Change"'));
-  assert.match(result.output.hookSpecificOutput.permissionDecisionReason, /also changes: src\/check\.js/);
+  runGit(project.root, ['remote', 'remove', 'origin']);
+  writeProjectFile(project.root, 'src/check.js', 'const textFinding = 1;\n');
+  runGit(project.root, ['add', 'src/check.js']);
+  writeProjectFile(project.root, 'glossary/general-words.txt', [...testGeneralWords, 'finding'].sort().join('\n') + '\n');
+  const result = runHook('commit-hook.mjs', project, bashInput(project, 'git commit -m "Add the check"'));
+  assert.equal(result.output.hookSpecificOutput.permissionDecision, 'deny');
+  assert.match(result.output.hookSpecificOutput.permissionDecisionReason, /word outside the vocabulary "finding"/);
+  assert.equal(result.output.systemMessage, undefined);
 });
 
 test('the commit hook denies a staged Contextive file that differs from the generated one and allows a matching one', async t => {
@@ -245,34 +279,10 @@ test('the commit hook denies a staged Contextive file that differs from the gene
   assert.equal(matching.output, null);
 });
 
-test('the commit hook reads the last fetched default branch and returns a system message when the fetch fails', t => {
-  const project = createProject();
-  t.after(project.remove);
-  runGit(project.root, ['remote', 'set-url', 'origin', path.join(project.folder, 'absent.git')]);
-  writeProjectFile(project.root, 'src/check.js', 'const textFinding = 1;\n');
-  runGit(project.root, ['add', 'src/check.js']);
-  const result = runHook('commit-hook.mjs', project, bashInput(project, 'git commit -m "Add the check"'));
-  assert.match(result.output.systemMessage, /fetch of origin\/main failed/);
-  assert.equal(result.output.hookSpecificOutput.permissionDecision, 'deny');
-});
-
 test('the commit hook exits 1 when the script fails, so that onFailure blocks the commit', t => {
   const project = createProject();
   t.after(project.remove);
   const result = runHook('commit-hook.mjs', project, 'not json');
   assert.equal(result.status, 1);
   assert.match(result.stderr, /commit hook failed/);
-});
-
-test('the session start hook starts a fetch of the default branch and returns at once', async t => {
-  const project = createProject();
-  t.after(project.remove);
-  const result = runHook('session-start-hook.mjs', project, JSON.stringify({ cwd: project.root, hook_event_name: 'SessionStart', source: 'startup' }));
-  assert.equal(result.status, 0);
-  assert.equal(result.stdout, '');
-  const fetchHead = path.join(project.root, '.git', 'FETCH_HEAD');
-  for (let attempt = 0; attempt < 50 && !(existsSync(fetchHead) && statSync(fetchHead).size > 0); attempt++) {
-    await new Promise(resolve => setTimeout(resolve, 100));
-  }
-  assert.ok(statSync(fetchHead).size > 0);
 });

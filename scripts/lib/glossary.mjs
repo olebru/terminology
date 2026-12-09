@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { gitOrNull, readObjects } from './default-branch.mjs';
@@ -90,16 +91,6 @@ export function isExemptPath(filePath, configuration) {
   return matchesAnyGlob(filePath, alwaysExemptPaths) || matchesAnyGlob(filePath, configuration.exemptPaths);
 }
 
-export function isGlossaryPath(filePath) {
-  return filePath.startsWith(glossaryFolder + '/') || filePath === contextiveFilePath;
-}
-
-export function glossaryAndOtherPaths(paths) {
-  const glossaryPaths = paths.filter(isGlossaryPath);
-  const otherPaths = paths.filter(filePath => !isGlossaryPath(filePath) && !codeOwnersFilePaths.includes(filePath));
-  return glossaryPaths.length > 0 && otherPaths.length > 0 ? { glossaryPaths, otherPaths } : null;
-}
-
 export function hasMigrationKey(concept) {
   return concept !== null && typeof concept === 'object' && migrationKeyNames.some(key => key in concept);
 }
@@ -109,7 +100,7 @@ async function yamlParse(text) {
   return parse(text);
 }
 
-export async function parseGlossary(files, treeId = null) {
+export async function parseGlossary(files, contentId = null) {
   const concepts = [];
   let contexts = [];
   let configurationSource = {};
@@ -126,7 +117,7 @@ export async function parseGlossary(files, treeId = null) {
     }
   }
   return {
-    treeId,
+    contentId,
     contexts: contexts.map(context => ({
       id: context.id,
       description: context.description ?? '',
@@ -143,8 +134,8 @@ export async function parseGlossary(files, treeId = null) {
   };
 }
 
-function glossaryTreeEntries(root, treeIsh) {
-  const output = gitOrNull(root, ['ls-tree', '-r', '-z', treeIsh, '--', glossaryFolder + '/']);
+function glossaryEntriesFromRef(root, ref) {
+  const output = gitOrNull(root, ['ls-tree', '-r', '-z', ref, '--', glossaryFolder + '/']);
   if (output === null) {
     return null;
   }
@@ -159,75 +150,9 @@ function glossaryTreeEntries(root, treeIsh) {
     .filter(entry => entry.type === 'blob');
 }
 
-function filesFromObjects(root, entries) {
-  const texts = readObjects(root, entries.map(entry => entry.objectId));
-  return new Map(entries.map(entry => [entry.filePath, texts.get(entry.objectId)]));
-}
-
-export function glossaryTreeId(root, ref) {
-  const output = gitOrNull(root, ['ls-tree', ref, '--', generalWordsPath]);
-  if (output === null) {
-    return { readable: false };
-  }
-  const treeId = gitOrNull(root, ['rev-parse', '--verify', '--quiet', ref + ':' + glossaryFolder]);
-  return {
-    readable: true,
-    treeId: treeId === null ? null : treeId.trim(),
-    hasGeneralWords: output.split('\n').some(line => line.endsWith('\t' + generalWordsPath)),
-  };
-}
-
-function glossaryCacheFile(dataFolder, treeId) {
-  return path.join(dataFolder, 'glossary-cache', treeId + '.json');
-}
-
-function readGlossaryCache(dataFolder, treeId) {
-  if (!dataFolder || !treeId) {
-    return null;
-  }
-  try {
-    return JSON.parse(readFileSync(glossaryCacheFile(dataFolder, treeId), 'utf8'));
-  } catch {
-    return null;
-  }
-}
-
-function writeGlossaryCache(dataFolder, treeId, glossary) {
-  if (!dataFolder || !treeId) {
-    return;
-  }
-  try {
-    const cacheFile = glossaryCacheFile(dataFolder, treeId);
-    mkdirSync(path.dirname(cacheFile), { recursive: true });
-    const temporaryFile = cacheFile + '.' + process.pid + '.tmp';
-    writeFileSync(temporaryFile, JSON.stringify(glossary));
-    renameSync(temporaryFile, cacheFile);
-  } catch {
-    return;
-  }
-}
-
-export async function readGlossaryFromRef(root, ref, dataFolder = process.env.CLAUDE_PLUGIN_DATA) {
-  const tree = glossaryTreeId(root, ref);
-  if (!tree.readable) {
-    return { readable: false };
-  }
-  if (!tree.hasGeneralWords) {
-    return { readable: true, glossary: null };
-  }
-  const cached = readGlossaryCache(dataFolder, tree.treeId);
-  if (cached !== null) {
-    return { readable: true, glossary: cached };
-  }
-  const entries = glossaryTreeEntries(root, ref);
-  const glossary = await parseGlossary(filesFromObjects(root, entries), tree.treeId);
-  writeGlossaryCache(dataFolder, tree.treeId, glossary);
-  return { readable: true, glossary };
-}
-
-export async function readGlossaryFromIndex(root) {
+function glossaryEntriesFromIndex(root) {
   const output = gitOrNull(root, ['ls-files', '-s', '-z', '--', glossaryFolder + '/']) ?? '';
-  const entries = output
+  return output
     .split('\0')
     .filter(entry => entry.length > 0)
     .map(entry => {
@@ -235,7 +160,11 @@ export async function readGlossaryFromIndex(root) {
       const [, objectId] = meta.split(' ');
       return { filePath, objectId };
     });
-  return parseGlossary(filesFromObjects(root, entries));
+}
+
+function filesFromObjects(root, entries) {
+  const texts = readObjects(root, entries.map(entry => entry.objectId));
+  return new Map(entries.map(entry => [entry.filePath, texts.get(entry.objectId)]));
 }
 
 function listFolder(folder, prefix) {
@@ -254,11 +183,89 @@ function listFolder(folder, prefix) {
   return files;
 }
 
-export async function readGlossaryFromFolder(root) {
-  const files = new Map(
+export function glossaryFilesFromRef(root, ref) {
+  if (gitOrNull(root, ['rev-parse', '--verify', '--quiet', ref + '^{tree}']) === null) {
+    return null;
+  }
+  return filesFromObjects(root, glossaryEntriesFromRef(root, ref) ?? []);
+}
+
+export function glossaryFilesFromIndex(root) {
+  return filesFromObjects(root, glossaryEntriesFromIndex(root));
+}
+
+export function glossaryFilesFromFolder(root) {
+  return new Map(
     listFolder(path.join(root, glossaryFolder), glossaryFolder).map(filePath => [filePath, readFileSync(path.join(root, filePath), 'utf8')]),
   );
-  return parseGlossary(files);
+}
+
+export function glossaryContentId(files) {
+  const hash = createHash('sha256');
+  for (const filePath of [...files.keys()].sort()) {
+    hash.update(filePath).update('\0').update(files.get(filePath) ?? '').update('\0');
+  }
+  return hash.digest('hex');
+}
+
+function glossaryCacheFile(dataFolder, contentId) {
+  return path.join(dataFolder, 'glossary-cache', contentId + '.json');
+}
+
+function readGlossaryCache(dataFolder, contentId) {
+  if (!dataFolder) {
+    return null;
+  }
+  try {
+    return JSON.parse(readFileSync(glossaryCacheFile(dataFolder, contentId), 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function writeGlossaryCache(dataFolder, contentId, glossary) {
+  if (!dataFolder) {
+    return;
+  }
+  try {
+    const cacheFile = glossaryCacheFile(dataFolder, contentId);
+    mkdirSync(path.dirname(cacheFile), { recursive: true });
+    const temporaryFile = cacheFile + '.' + process.pid + '.tmp';
+    writeFileSync(temporaryFile, JSON.stringify(glossary));
+    renameSync(temporaryFile, cacheFile);
+  } catch {
+    return;
+  }
+}
+
+export async function readCachedGlossary(files, dataFolder = process.env.CLAUDE_PLUGIN_DATA) {
+  if (!files.has(generalWordsPath)) {
+    return null;
+  }
+  const contentId = glossaryContentId(files);
+  const cached = readGlossaryCache(dataFolder, contentId);
+  if (cached !== null) {
+    return cached;
+  }
+  const glossary = await parseGlossary(files, contentId);
+  writeGlossaryCache(dataFolder, contentId, glossary);
+  return glossary;
+}
+
+export async function readGlossaryFromRef(root, ref, dataFolder = process.env.CLAUDE_PLUGIN_DATA) {
+  const files = glossaryFilesFromRef(root, ref);
+  if (files === null) {
+    return { readable: false };
+  }
+  return { readable: true, glossary: await readCachedGlossary(files, dataFolder) };
+}
+
+export async function readGlossaryFromIndex(root) {
+  return parseGlossary(glossaryFilesFromIndex(root));
+}
+
+export async function readGlossaryFromFolder(root) {
+  return parseGlossary(glossaryFilesFromFolder(root));
 }
 
 export function preferredTerm(concept) {

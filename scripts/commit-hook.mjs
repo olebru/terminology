@@ -2,12 +2,11 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { contextiveFile } from './contextive-file.mjs';
-import { checkStaged, loadGlossary } from './glossary-check.mjs';
+import { checkStaged, gitIndex, loadGlossary } from './glossary-check.mjs';
 import { readObjects, repositoryRoot } from './lib/default-branch.mjs';
 import { formatFindings } from './lib/findings.mjs';
-import { contextiveFilePath, glossaryAndOtherPaths, readGlossaryFromIndex } from './lib/glossary.mjs';
+import { contextiveFilePath, readGlossaryFromIndex } from './lib/glossary.mjs';
 
-const fetchTimeoutMilliseconds = 30000;
 const findingLimit = 25;
 const commitOptionsWithValue = new Set(['-m', '-F', '-C', '-c', '-t', '--message', '--file', '--reuse-message', '--reedit-message', '--template', '--author', '--date', '--fixup', '--squash', '--trailer', '--cleanup', '--pathspec-from-file']);
 const commitShortOptionsWithValue = new Set(['m', 'F', 'C', 'c', 't', 'S', 'u']);
@@ -136,31 +135,24 @@ async function contextiveFileDiffers(root) {
 }
 
 export async function commitFindings(root, args, glossary) {
-  const glossaryPrFindings = [];
+  const contextiveFileFindings = [];
   const checkFindings = [];
   if (commitsAll(args)) {
     checkFindings.push('git commit -a and --all commit changes that the commit hook cannot check. Stage the files with git add and commit without -a or --all.');
   }
   const { paths, findings: stagedFindings } = checkStaged(root, glossary);
-  const mixed = glossaryAndOtherPaths(paths);
-  if (mixed !== null) {
-    glossaryPrFindings.push(
-      'A commit that changes glossary/ changes only files under glossary/, contextive.glossary.yml and the code owners file, so that the glossary PR contains glossary files only. This commit also changes: ' +
-        mixed.otherPaths.join(', '),
-    );
-  }
   if (paths.includes(contextiveFilePath) && (await contextiveFileDiffers(root))) {
     const script = path.join(process.env.CLAUDE_PLUGIN_ROOT ?? '<terminology>', 'scripts', 'contextive-file.mjs');
-    glossaryPrFindings.push(`The staged ${contextiveFilePath} differs from the one generated from the staged glossary. Run node ${script}, stage ${contextiveFilePath} and commit again.`);
+    contextiveFileFindings.push(`The staged ${contextiveFilePath} differs from the one generated from the staged glossary. Run node ${script}, stage ${contextiveFilePath} and commit again.`);
   }
   if (stagedFindings.length > 0) {
     checkFindings.push(
       'The glossary check reports these findings in the staged files:\n' +
         formatFindings(stagedFindings, glossary, findingLimit) +
-        '\nUse the approved terms from the glossary, or start the terminologist with these findings: it returns a term proposal as a question; ask the user every question of its report through the AskUserQuestion tool, and code uses the word only after a qualified human architect merges the glossary PR.',
+        '\nUse terms from the staged glossary, or start the terminologist with these findings: it adds the missing term or general word to glossary/ in this branch, or returns a question about it; ask the user every question of its report through the AskUserQuestion tool.',
     );
   }
-  return { glossaryPrFindings, checkFindings };
+  return { contextiveFileFindings, checkFindings };
 }
 
 export function hookOutput(messages, findings, advisoryModeFindings) {
@@ -203,19 +195,16 @@ async function main() {
     if (root === null) {
       continue;
     }
-    const loaded = await loadGlossary(root, { fetch: 'always', fetchTimeoutMilliseconds });
+    const loaded = await loadGlossary(root, gitIndex);
     if (!loaded.readable) {
       messages.push(`terminology commit hook: ${loaded.message} The commit went through without a glossary check.`);
       continue;
     }
-    if (loaded.message) {
-      messages.push('terminology commit hook: ' + loaded.message);
-    }
     if (loaded.glossary === null) {
       continue;
     }
-    const { glossaryPrFindings, checkFindings } = await commitFindings(root, commit.args, loaded.glossary);
-    findings.push(...glossaryPrFindings);
+    const { contextiveFileFindings, checkFindings } = await commitFindings(root, commit.args, loaded.glossary);
+    findings.push(...contextiveFileFindings);
     (loaded.glossary.configuration.advisoryMode ? advisoryModeFindings : findings).push(...checkFindings);
   }
   const output = hookOutput(messages, findings, advisoryModeFindings);
