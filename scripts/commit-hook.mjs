@@ -1,11 +1,9 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { contextiveFile } from './contextive-file.mjs';
 import { checkStaged, gitIndex, loadGlossary } from './glossary-check.mjs';
-import { readObjects, repositoryRoot } from './lib/default-branch.mjs';
+import { repositoryRoot } from './lib/default-branch.mjs';
 import { formatFindings } from './lib/findings.mjs';
-import { contextiveFilePath, readGlossaryFromIndex } from './lib/glossary.mjs';
 
 const findingLimit = 25;
 const commitOptionsWithValue = new Set(['-m', '-F', '-C', '-c', '-t', '--message', '--file', '--reuse-message', '--reedit-message', '--template', '--author', '--date', '--fixup', '--squash', '--trailer', '--cleanup', '--pathspec-from-file']);
@@ -128,23 +126,12 @@ export function commitsAll(args) {
   return false;
 }
 
-async function contextiveFileDiffers(root) {
-  const staged = readObjects(root, [':' + contextiveFilePath]).get(':' + contextiveFilePath);
-  const generated = contextiveFile(await readGlossaryFromIndex(root));
-  return staged !== generated;
-}
-
-export async function commitFindings(root, args, glossary) {
-  const contextiveFileFindings = [];
+export function commitFindings(root, args, glossary) {
   const checkFindings = [];
   if (commitsAll(args)) {
     checkFindings.push('git commit -a and --all commit changes that the commit hook cannot check. Stage the files with git add and commit without -a or --all.');
   }
-  const { paths, findings: stagedFindings } = checkStaged(root, glossary);
-  if (paths.includes(contextiveFilePath) && (await contextiveFileDiffers(root))) {
-    const script = path.join(process.env.CLAUDE_PLUGIN_ROOT ?? '<terminology>', 'scripts', 'contextive-file.mjs');
-    contextiveFileFindings.push(`The staged ${contextiveFilePath} differs from the one generated from the staged glossary. Run node ${script}, stage ${contextiveFilePath} and commit again.`);
-  }
+  const { findings: stagedFindings } = checkStaged(root, glossary);
   if (stagedFindings.length > 0) {
     checkFindings.push(
       'The glossary check reports these findings in the staged files:\n' +
@@ -152,7 +139,7 @@ export async function commitFindings(root, args, glossary) {
         '\nUse terms from the staged glossary, or start the terminologist with these findings: it adds the missing term or general word to glossary/ in this branch, or returns a question about it; ask the user every question of its report through the AskUserQuestion tool.',
     );
   }
-  return { contextiveFileFindings, checkFindings };
+  return checkFindings;
 }
 
 export function hookOutput(messages, findings, advisoryModeFindings) {
@@ -203,8 +190,7 @@ async function main() {
     if (loaded.glossary === null) {
       continue;
     }
-    const { contextiveFileFindings, checkFindings } = await commitFindings(root, commit.args, loaded.glossary);
-    findings.push(...contextiveFileFindings);
+    const checkFindings = commitFindings(root, commit.args, loaded.glossary);
     (loaded.glossary.configuration.advisoryMode ? advisoryModeFindings : findings).push(...checkFindings);
   }
   const output = hookOutput(messages, findings, advisoryModeFindings);

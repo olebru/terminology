@@ -1,9 +1,13 @@
 id: contextive-file-hook
 contexts: [terminology]
 definition: >-
-  The Claude Code hook that runs after an Edit or Write tool call on a file under glossary/ and
-  regenerates the Contextive file from the glossary in the working tree, so that the tracked
-  Contextive file matches the glossary without a separate step.
+  The Claude Code hook that runs after an Edit or Write tool call, with a timeout of 10 seconds. When
+  the edited file is under glossary/ and glossary/general-words.txt exists in the working tree, it
+  generates the Contextive file from the glossary of the working tree and writes
+  contextive.glossary.yml only when the file differs from the generated one or is absent, and then
+  returns additional context that names the written file. It writes nothing and returns nothing after
+  an edit of any other path or when the general words are absent. When the script fails, for example
+  on a glossary file that does not parse, it returns a system message and the tool call stands.
 not: >-
   The edit hook, which runs before an Edit or Write tool call and denies it or allows it.
 is-a: claude-code-hook

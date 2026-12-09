@@ -20,7 +20,7 @@ contexts:
           "Concept:": adoption
           "Implemented by:": "files: scripts/adopt.mjs"
       - name: advisory mode
-        definition: "The setting advisory-mode: true in the glossary check configuration, for a project that bootstraps its glossary. The edit hook allows an edit with glossary findings, and an edit under glossary/ by a Claude Code agent other than the terminologist, and returns the reason as additional context; the commit hook allows a commit with glossary findings or with -a or --all and returns them as additional context; the glossary check prints its glossary findings and exits 0. Without the key, or with false, the hooks deny and the glossary check exits 1 on any glossary finding. The commit hook denies a staged Contextive file that differs from the generated one in either mode, and the finalize check exits 1 in either mode on a file under glossary/ that does not parse, a Contextive file or code owners file that differs from the generated one, and a concept both added and retired. Adoption writes advisory-mode: true."
+        definition: "The setting advisory-mode: true in the glossary check configuration, for a project that bootstraps its glossary. The edit hook allows an edit with glossary findings, and an edit under glossary/ by a Claude Code agent other than the terminologist, and returns the reason as additional context; the commit hook allows a commit with glossary findings or with -a or --all and returns them as additional context; the glossary check prints its glossary findings and exits 0. Without the key, or with false, the hooks deny and the glossary check exits 1 on any glossary finding. The finalize check exits 1 in either mode on a file under glossary/ that does not parse, a Contextive file or code owners file that differs from the generated one, and a concept both added and retired. Adoption writes advisory-mode: true."
         meta:
           "Concept:": advisory-mode
           "Implemented by:": "settings: advisory-mode; code: advisoryMode, advisoryModeReason, advisoryModeFindings, advisoryModeText; files: glossary/glossary-check.yml, starting-glossary/glossary-check.yml"
@@ -34,7 +34,7 @@ contexts:
           "Rejected:": specialist
           "Implemented by:": "files: .claude/agents, agents/terminologist.md"
       - name: Claude Code hook
-        definition: "A command that Claude Code runs on an event. The plugin terminology registers two in hooks/hooks.json, both on PreToolUse: the edit hook and the commit hook."
+        definition: "A command that Claude Code runs on an event. The plugin terminology registers three in hooks/hooks.json: the edit hook and the commit hook on PreToolUse, and the Contextive file hook on PostToolUse."
         meta:
           "Concept:": claude-code-hook
           "Not:": A git hook.
@@ -47,7 +47,7 @@ contexts:
           "Concept:": code-owners-file
           "Implemented by:": "code: codeOwnersFile, codeOwnersFilePath, codeOwnersFilePaths, generatedCodeOwnersFile; files: scripts/code-owners-file.mjs, .github/CODEOWNERS"
       - name: commit hook
-        definition: The Claude Code hook that runs before a Bash tool call that runs git commit, with a timeout of 60 seconds; Claude Code blocks the command when the hook fails. For each git commit in the command it reads the glossary from the index of the repository of that commit and fetches nothing, and skips every check when glossary/general-words.txt is absent from the index. It runs the glossary check on the staged files against HEAD and denies the commit on any finding, listing the first 25, and on -a or --all. It also denies a commit whose staged Contextive file differs from the one generated from the staged glossary. When the glossary cannot be read, it allows the commit and returns a system message. In advisory mode it allows a commit with findings or with -a or --all and returns them as additional context; a differing Contextive file stays denied.
+        definition: The Claude Code hook that runs before a Bash tool call that runs git commit, with a timeout of 60 seconds; Claude Code blocks the command when the hook fails. For each git commit in the command it reads the glossary from the index of the repository of that commit and fetches nothing, and skips every check when glossary/general-words.txt is absent from the index. It runs the glossary check on the staged files against HEAD and denies the commit on any finding, listing the first 25, and on -a or --all. When the glossary cannot be read, it allows the commit and returns a system message. In advisory mode it allows a commit with findings or with -a or --all and returns them as additional context.
         meta:
           "Concept:": commit-hook
           "Is a:": claude-code-hook
@@ -74,12 +74,12 @@ contexts:
           "Concept:": context
           "Implemented by:": "code: wordOutsideItsContexts, contextsCoveringPath, conceptsByTermInContexts, conceptsInContexts; files: glossary/contexts.yml, scripts/lib/glossary.mjs"
       - name: Contextive file
-        definition: The file contextive.glossary.yml at the project root, generated from the glossary by the Contextive file script of the plugin and committed. Each context becomes a Contextive context with its description and paths, and each concept becomes a term in each of its contexts, with the preferred term as name, the definition, the admitted, rejected and retired terms as aliases, and the other keys of the concept file except examples as meta. The output is ordered by context and term name and is the same byte for byte for the same glossary. The terminologist regenerates it after each change to the glossary; the commit hook denies a staged Contextive file that differs from the one generated from the staged glossary, and the finalize check, and with it the glossary check workflow, exits 1 on a Contextive file in the working tree that differs from the one generated from the glossary of the working tree.
+        definition: The file contextive.glossary.yml at the project root, generated from the glossary by the Contextive file script of the plugin and committed. Each context becomes a Contextive context with its description and paths, and each concept becomes a term in each of its contexts, with the preferred term as name, the definition, the admitted, rejected and retired terms as aliases, and the other keys of the concept file except examples as meta. The output is ordered by context and term name and is the same byte for byte for the same glossary. The Contextive file hook writes it after each Edit or Write tool call on a file under glossary/; adoption, migration and the terminologist after a change to the glossary by any other means generate it with the Contextive file script. The finalize check, and with it the glossary check workflow, exits 1 on a Contextive file in the working tree that differs from the one generated from the glossary of the working tree.
         meta:
           "Concept:": contextive-file
           "Implemented by:": "files: contextive.glossary.yml, scripts/contextive-file.mjs"
       - name: Contextive file hook
-        definition: The Claude Code hook that runs after an Edit or Write tool call on a file under glossary/ and regenerates the Contextive file from the glossary in the working tree, so that the tracked Contextive file matches the glossary without a separate step.
+        definition: The Claude Code hook that runs after an Edit or Write tool call, with a timeout of 10 seconds. When the edited file is under glossary/ and glossary/general-words.txt exists in the working tree, it generates the Contextive file from the glossary of the working tree and writes contextive.glossary.yml only when the file differs from the generated one or is absent, and then returns additional context that names the written file. It writes nothing and returns nothing after an edit of any other path or when the general words are absent. When the script fails, for example on a glossary file that does not parse, it returns a system message and the tool call stands.
         meta:
           "Concept:": contextive-file-hook
           "Not:": The edit hook, which runs before an Edit or Write tool call and denies it or allows it.
@@ -262,7 +262,7 @@ contexts:
           "Is a:": claude-agent
           "Implemented by:": "files: agents/terminologist.md"
       - name: terminology
-        definition: "The repository olebru/terminology and the plugin it contains: the terminologist, the edit hook, the commit hook, the glossary check, the glossary check workflow, the starting glossary and the scripts that generate the Contextive file, build the starting general words and run adoption. The repository is also the marketplace olebru, and a project installs the plugin as terminology@olebru."
+        definition: "The repository olebru/terminology and the plugin it contains: the terminologist, the edit hook, the commit hook, the Contextive file hook, the glossary check, the glossary check workflow, the starting glossary and the scripts that generate the Contextive file, build the starting general words and run adoption. The repository is also the marketplace olebru, and a project installs the plugin as terminology@olebru."
         meta:
           "Concept:": terminology
           "Not:": The terms of a project.
