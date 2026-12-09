@@ -100,6 +100,21 @@ async function yamlParse(text) {
   return parse(text);
 }
 
+export async function glossaryParseErrors(files) {
+  const errors = [];
+  for (const filePath of [...files.keys()].sort()) {
+    if (!filePath.endsWith('.yml')) {
+      continue;
+    }
+    try {
+      await yamlParse(files.get(filePath) ?? '');
+    } catch (error) {
+      errors.push({ path: filePath, message: error.message.split('\n')[0] });
+    }
+  }
+  return errors;
+}
+
 export async function parseGlossary(files, contentId = null) {
   const concepts = [];
   let contexts = [];

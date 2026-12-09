@@ -6,6 +6,9 @@ definition: >-
   also the concept and the replacement term, or, when the concept has no preferred term, the note of
   the term; and for a counted term also the ids of the concepts it names, shown with their context
   ids.
+not: >-
+  A file under glossary/ that does not parse, a generated file that differs, a concept both added and
+  retired, or an unused addition, which the finalize check reports beside the glossary findings.
 terms:
   - { term: finding, status: preferred }
 implemented-by:

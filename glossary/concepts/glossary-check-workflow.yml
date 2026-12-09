@@ -4,13 +4,13 @@ definition: >-
   The reusable GitHub Actions workflow .github/workflows/glossary-check.yml of the repository
   terminology, which the CI of a project calls as
   olebru/terminology/.github/workflows/glossary-check.yml@vX.Y.Z with the input runs-on. It checks
-  out the project with its full history and the scripts of the plugin into .terminology and runs the
-  glossary check with --range and the glossary from HEAD. The range ends at HEAD; for a pull request
-  whose HEAD is a merge commit it starts at the first parent of that commit, for another pull request
-  at the merge base with its base, for a push at the commit before the push, and otherwise at the
-  merge base with the default branch. It then compares the Contextive file and the code owners file
-  with the generated ones. It fails when the glossary check exits 1 or either file differs, and
-  skips both comparisons when glossary/general-words.txt is absent from HEAD.
+  out the project with its full history and the scripts of the plugin into .terminology, and in one
+  step runs the finalize check against a base with --summary set to the job summary of GitHub
+  Actions (GITHUB_STEP_SUMMARY), so that the run of a pull request lists the concepts and general
+  words it adds, changes, retires and removes. The base is the first parent of HEAD for a pull
+  request whose HEAD is a merge commit, the merge base with its base for another pull request, the
+  commit before the push for a push, and otherwise the merge base with the default branch. It fails
+  when the finalize check exits 1 or 2.
 terms:
   - { term: glossary check workflow, status: preferred }
 implemented-by:

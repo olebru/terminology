@@ -5,8 +5,10 @@ definition: >-
   its concept, written by the terminologist as the glossary diff of the working branch of the task,
   before design or code: the new and changed concept files, the new terms and the new general words.
   The edit hook and the commit hook count its terms and general words in that branch at once. The
-  terminologist changes it whenever a name changes and finalizes it against the code before the pull
-  request. A qualified human architect reviews it in the pull request together with the code and
+  terminologist changes it whenever a name changes and finalizes it against the code with the
+  finalize check before the pull request. A qualified human architect reviews it in the pull request
+  together with the code, with the list of its added, changed, retired and removed concepts and its
+  added and removed general words that the glossary check workflow writes to the job summary, and
   approves it by the merge; only a real ambiguity becomes a question through the AskUserQuestion
   tool, at most one per concept. The end review checks the change against it.
 terms:

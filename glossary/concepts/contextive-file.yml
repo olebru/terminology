@@ -8,8 +8,9 @@ definition: >-
   keys of the concept file except examples as meta. The output is ordered by context and term name
   and is the same byte for byte for the same glossary. The terminologist regenerates it after each
   change to the glossary; the commit hook denies a staged Contextive file that differs from the one
-  generated from the staged glossary, and the glossary check workflow fails on a committed one that
-  differs from the generated one.
+  generated from the staged glossary, and the finalize check, and with it the glossary check
+  workflow, exits 1 on a Contextive file in the working tree that differs from the one generated
+  from the glossary of the working tree.
 terms:
   - { term: Contextive file, status: preferred }
 implemented-by:

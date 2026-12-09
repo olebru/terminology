@@ -34,7 +34,7 @@ jobs:
         with:
           node-version: 26.14.0
 
-      - name: Run the glossary check on the changed commits
+      - name: Run the finalize check on the changed commits
         env:
           PULL_REQUEST_BASE: ${{ github.event.pull_request.base.sha }}
           PUSH_BEFORE: ${{ github.event.before }}
@@ -50,27 +50,4 @@ jobs:
           else
             base=$(git merge-base "origin/${DEFAULT_BRANCH:?the event has no default branch}" HEAD)
           fi
-          node .terminology/scripts/glossary-check.mjs --range "$base..HEAD"
-
-      - name: Compare the Contextive file with the generated one
-        run: |
-          set -euo pipefail
-          if ! git cat-file -e "HEAD:glossary/general-words.txt" 2>/dev/null; then
-            echo "glossary/general-words.txt is absent from HEAD; the glossary check skips every check."
-            exit 0
-          fi
-          node .terminology/scripts/contextive-file.mjs
-          if [ -n "$(git status --porcelain -- contextive.glossary.yml)" ]; then
-            git --no-pager diff -- contextive.glossary.yml
-            echo "::error file=contextive.glossary.yml::The committed contextive.glossary.yml differs from the one generated from glossary/. Run the contextive-file.mjs script of terminology and commit the result."
-            exit 1
-          fi
-
-      - name: Compare the code owners file with the generated one
-        run: |
-          set -euo pipefail
-          if ! git cat-file -e "HEAD:glossary/general-words.txt" 2>/dev/null; then
-            echo "glossary/general-words.txt is absent from HEAD; the glossary check skips every check."
-            exit 0
-          fi
-          node .terminology/scripts/code-owners-file.mjs --check
+          node .terminology/scripts/glossary-check.mjs --finalize "$base" --summary "${GITHUB_STEP_SUMMARY:-/dev/null}"

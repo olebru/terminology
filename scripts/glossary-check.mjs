@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { git, gitOrNull, readObjects, repositoryRoot } from './lib/default-branch.mjs';
+import { finalizeCheckFailed, finalizeCheckSummary, finalizeCheckText, runFinalizeCheck } from './lib/finalize-check.mjs';
 import { findingsForFile, formatFindings } from './lib/findings.mjs';
 import { generalWordsPath, glossaryFilesFromFolder, glossaryFilesFromIndex, glossaryFilesFromRef, isExemptPath, readCachedGlossary } from './lib/glossary.mjs';
 
@@ -136,7 +137,7 @@ function readStandardInput() {
 }
 
 function usage() {
-  return 'usage: glossary-check.mjs (--edit | --staged | --range <base>..<head> | --all) [--glossary <ref>]; without --glossary the glossary comes from the working tree for --edit and --all, from the index for --staged and from <head> for --range';
+  return 'usage: glossary-check.mjs (--edit | --staged | --range <base>..<head> | --all) [--glossary <ref>] | --finalize <base> [--summary <file>]; without --glossary the glossary comes from the working tree for --edit and --all, from the index for --staged and from <head> for --range; --finalize compares <base> with the working tree and reads the glossary from the working tree';
 }
 
 function parseRange(args) {
@@ -154,7 +155,39 @@ function defaultGlossarySource(mode, range) {
   return gitWorkingTree;
 }
 
+async function finalizeCheckMain(args) {
+  const base = args[args.indexOf('--finalize') + 1];
+  const summaryIndex = args.indexOf('--summary');
+  const summaryPath = summaryIndex === -1 ? null : args[summaryIndex + 1];
+  if (!base || base.startsWith('--') || args.includes('--glossary') || (summaryIndex !== -1 && (!summaryPath || summaryPath.startsWith('--')))) {
+    console.error(usage());
+    return 2;
+  }
+  const root = repositoryRoot(process.cwd());
+  if (root === null) {
+    console.error('The glossary check runs inside a git repository.');
+    return 2;
+  }
+  if (gitOrNull(root, ['rev-parse', '--verify', '--quiet', base + '^{commit}']) === null) {
+    console.error(`The base ${base} is not a commit.`);
+    return 2;
+  }
+  if (!existsSync(path.join(root, generalWordsPath))) {
+    console.log(`${generalWordsPath} is absent from the working tree; the finalize check skips every check.`);
+    return 0;
+  }
+  const result = await runFinalizeCheck(root, base);
+  console.log(finalizeCheckText(result, base));
+  if (summaryPath !== null) {
+    appendFileSync(summaryPath, finalizeCheckSummary(result, base));
+  }
+  return finalizeCheckFailed(result) ? 1 : 0;
+}
+
 async function main(args) {
+  if (args.includes('--finalize')) {
+    return finalizeCheckMain(args);
+  }
   const glossaryIndex = args.indexOf('--glossary');
   const glossaryRefName = glossaryIndex === -1 ? null : args[glossaryIndex + 1];
   const mode = args.find(arg => ['--edit', '--staged', '--range', '--all'].includes(arg));
