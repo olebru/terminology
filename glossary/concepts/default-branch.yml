@@ -7,7 +7,8 @@ definition: >-
   files of the project from it. A concept file on it is approved, because a qualified human
   architect merged the pull request that added it. The Claude Code hooks and the glossary check
   workflow read no glossary from it and fetch nothing; the glossary check workflow uses its merge
-  base with HEAD as the start of the range when the event names no other start.
+  base with HEAD as the base of the finalize check when the event names no other base, and the
+  terminologist runs the finalize check against the merge base of HEAD and origin/HEAD.
 terms:
   - { term: default branch, status: preferred }
 implemented-by:

@@ -13,15 +13,18 @@ function workflow(name) {
 }
 
 const glossaryCheckWorkflow = workflow('glossary-check.yml');
-const [checkoutProject, checkoutScripts, setupNode, checkStep, contextiveStep, codeOwnersFileStep] = glossaryCheckWorkflow.jobs['glossary-check'].steps;
+const [checkoutProject, checkoutScripts, setupNode, checkStep] = glossaryCheckWorkflow.jobs['glossary-check'].steps;
 
 function runStep(step, project, env) {
   return spawnSync('bash', ['-c', step.run], { cwd: project.root, encoding: 'utf8', env: { ...process.env, ...env } });
 }
 
-function projectWithScripts(files) {
+async function projectWithScripts(files) {
   const project = createProject({ files });
   symlinkSync(terminologyRoot, path.join(project.root, '.terminology'));
+  writeProjectFile(project.root, 'contextive.glossary.yml', contextiveFile(await readGlossaryFromFolder(project.root)));
+  runGit(project.root, ['add', 'contextive.glossary.yml']);
+  runGit(project.root, ['commit', '--quiet', '-m', 'Generate the Contextive file']);
   return project;
 }
 
@@ -50,8 +53,8 @@ test('ci runs the tests and the glossary check on ubuntu-latest only', () => {
   assert.doesNotMatch(readFileSync(path.join(terminologyRoot, '.github/workflows/ci.yml'), 'utf8'), /self-hosted/);
 });
 
-test('the check step checks a pull request from the first parent of its merge commit with the glossary of the merge commit', t => {
-  const project = projectWithScripts({ 'src/check.js': 'const wordText = 1;\n', 'src/other.js': 'const wordText = 1;\n' });
+test('the finalize step checks a pull request from the first parent of its merge commit with the glossary of the merge commit', async t => {
+  const project = await projectWithScripts({ 'src/check.js': 'const wordText = 1;\n', 'src/other.js': 'const wordText = 1;\n' });
   t.after(project.remove);
   const previousBase = runGit(project.root, ['rev-parse', 'HEAD']).trim();
   runGit(project.root, ['switch', '--quiet', '-c', 'change']);
@@ -69,8 +72,8 @@ test('the check step checks a pull request from the first parent of its merge co
   assert.doesNotMatch(result.stdout, /src\/other\.js/);
 });
 
-test('the check step falls back to the merge base with the default branch for a new branch', t => {
-  const project = projectWithScripts({ 'src/check.js': 'const wordText = 1;\n' });
+test('the finalize step falls back to the merge base with the default branch for a new branch', async t => {
+  const project = await projectWithScripts({ 'src/check.js': 'const wordText = 1;\n' });
   t.after(project.remove);
   runGit(project.root, ['switch', '--quiet', '-c', 'change']);
   writeProjectFile(project.root, 'src/check.js', 'const wordText = 1;\nconst textFinding = 2;\n');
@@ -80,27 +83,45 @@ test('the check step falls back to the merge base with the default branch for a 
   assert.match(result.stdout, /src\/check\.js:2: word outside the vocabulary "finding"/);
 });
 
-test('the Contextive step fails on a committed Contextive file that differs from the generated one', async t => {
-  const project = projectWithScripts({ 'contextive.glossary.yml': 'contexts: []\n' });
-  t.after(project.remove);
-  const differing = runStep(contextiveStep, project, { DEFAULT_BRANCH: 'main' });
-  assert.equal(differing.status, 1);
-  assert.match(differing.stdout, /::error file=contextive\.glossary\.yml::/);
-  writeProjectFile(project.root, 'contextive.glossary.yml', contextiveFile(await readGlossaryFromFolder(project.root)));
-  runGit(project.root, ['commit', '--quiet', '--all', '-m', 'Generate the Contextive file']);
-  const matching = runStep(contextiveStep, project, { DEFAULT_BRANCH: 'main' });
-  assert.equal(matching.status, 0, matching.stdout + matching.stderr);
+test('the finalize step is the last step', () => {
+  assert.equal(checkStep.name, 'Run the finalize check on the changed commits');
+  assert.equal(glossaryCheckWorkflow.jobs['glossary-check'].steps.length, 4);
 });
 
-test('the code owners step fails on code owners lines that differ from the generated ones', t => {
-  const project = projectWithScripts({ 'glossary/glossary-check.yml': 'qualified-human-architects: [olebru]\n' });
+test('the finalize step fails on a committed Contextive file that differs from the generated one', async t => {
+  const project = await projectWithScripts({});
   t.after(project.remove);
-  const differing = runStep(codeOwnersFileStep, project, { DEFAULT_BRANCH: 'main' });
-  assert.equal(differing.status, 1);
-  assert.match(differing.stdout, /::error file=\.github\/CODEOWNERS::/);
-  writeProjectFile(project.root, '.github/CODEOWNERS', '/glossary/ @olebru\n/contextive.glossary.yml @olebru\n/.github/CODEOWNERS @olebru\n');
-  runGit(project.root, ['add', '--all']);
-  runGit(project.root, ['commit', '--quiet', '-m', 'Generate the code owners file']);
-  const matching = runStep(codeOwnersFileStep, project, { DEFAULT_BRANCH: 'main' });
-  assert.equal(matching.status, 0, matching.stdout + matching.stderr);
+  const base = runGit(project.root, ['rev-parse', 'HEAD']).trim();
+  writeProjectFile(project.root, 'contextive.glossary.yml', 'contexts: []\n');
+  runGit(project.root, ['commit', '--quiet', '--all', '-m', 'Change the Contextive file']);
+  const result = runStep(checkStep, project, { PULL_REQUEST_BASE: '', PUSH_BEFORE: base, DEFAULT_BRANCH: 'main' });
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /^contextive\.glossary\.yml differs from the one generated from glossary\/\./m);
+});
+
+test('the finalize step fails on code owners lines that differ from the generated ones', async t => {
+  const project = await projectWithScripts({});
+  t.after(project.remove);
+  const base = runGit(project.root, ['rev-parse', 'HEAD']).trim();
+  writeProjectFile(project.root, 'glossary/glossary-check.yml', 'qualified-human-architects: [olebru]\n');
+  runGit(project.root, ['commit', '--quiet', '--all', '-m', 'Add a qualified human architect']);
+  const result = runStep(checkStep, project, { PULL_REQUEST_BASE: '', PUSH_BEFORE: base, DEFAULT_BRANCH: 'main' });
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /^The lines of \.github\/CODEOWNERS for glossary\/ differ/m);
+});
+
+test('the finalize step appends the glossary changes to the job summary', async t => {
+  const project = await projectWithScripts({ 'src/check.js': 'const wordText = 1;\n' });
+  t.after(project.remove);
+  const base = runGit(project.root, ['rev-parse', 'HEAD']).trim();
+  writeProjectFile(project.root, 'glossary/general-words.txt', [...testGeneralWords, 'finding'].sort().join('\n') + '\n');
+  writeProjectFile(project.root, 'src/check.js', 'const wordText = 1;\nconst textFinding = 2;\n');
+  runGit(project.root, ['commit', '--quiet', '--all', '-m', 'Add a general word and its use']);
+  const summaryFile = path.join(project.folder, 'summary.md');
+  const result = runStep(checkStep, project, { PULL_REQUEST_BASE: '', PUSH_BEFORE: base, DEFAULT_BRANCH: 'main', GITHUB_STEP_SUMMARY: summaryFile });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const summary = readFileSync(summaryFile, 'utf8');
+  assert.match(summary, /^## Glossary changes since `[0-9a-f]+`$/m);
+  assert.match(summary, /^- Added general words: `finding`$/m);
+  assert.match(summary, /^- Added concepts: none$/m);
 });

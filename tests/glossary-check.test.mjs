@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import test from 'node:test';
 import { applyEdit } from '../scripts/glossary-check.mjs';
+import { contextiveFile } from '../scripts/contextive-file.mjs';
+import { containsTerm } from '../scripts/lib/finalize-check.mjs';
+import { readGlossaryFromFolder } from '../scripts/lib/glossary.mjs';
 import { createProject, rejectedTerm, runGit, runScript, testGeneralWords, writeProjectFile } from './project.mjs';
 
 test('applyEdit applies Write and Edit tool input in memory', () => {
@@ -139,4 +142,109 @@ test('an unknown mode prints the usage and exits 2', t => {
   const result = runScript('glossary-check.mjs', { cwd: project.root, args: [] });
   assert.equal(result.status, 2);
   assert.match(result.stderr, /usage/);
+});
+
+async function projectWithContextiveFile(options) {
+  const project = createProject(options);
+  writeProjectFile(project.root, 'contextive.glossary.yml', contextiveFile(await readGlossaryFromFolder(project.root)));
+  runGit(project.root, ['add', 'contextive.glossary.yml']);
+  runGit(project.root, ['commit', '--quiet', '-m', 'Generate the Contextive file']);
+  return project;
+}
+
+async function writeContextiveFile(project) {
+  writeProjectFile(project.root, 'contextive.glossary.yml', contextiveFile(await readGlossaryFromFolder(project.root)));
+}
+
+const conceptText = 'id: queue-entry\ncontexts: [terminology]\ndefinition: One entry of the queue.\nterms:\n  - { term: queue entry, status: preferred }\n';
+
+test('--finalize checks the uncommitted working tree against the base with the glossary of the working tree', async t => {
+  const project = await projectWithContextiveFile({ files: { 'src/check.js': 'const wordText = 1;\n' } });
+  t.after(project.remove);
+  writeProjectFile(project.root, 'glossary/general-words.txt', [...testGeneralWords, 'finding'].sort().join('\n') + '\n');
+  writeProjectFile(project.root, 'src/check.js', 'const wordText = 1;\nconst textFinding = 2;\nconst termResult = 3;\n');
+  writeProjectFile(project.root, 'src/text.js', 'const textOutcome = 1;\n');
+  const result = runScript('glossary-check.mjs', { cwd: project.root, args: ['--finalize', 'HEAD'] });
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /^src\/check\.js:3: word outside the vocabulary "result"/m);
+  assert.match(result.stdout, /^src\/text\.js:1: word outside the vocabulary "outcome"/m);
+  assert.doesNotMatch(result.stdout, /"finding"/);
+  assert.match(result.stdout, /^finalize check against HEAD: 2 findings in 3 changed files, 0 glossary files that do not parse, 0 generated files that differ, 0 concepts added and retired, 0 unused additions$/m);
+});
+
+test('--finalize reports an added concept, term or general word that no changed file contains and exits 0', async t => {
+  const project = await projectWithContextiveFile({ files: { 'src/check.js': 'const wordText = 1;\n' } });
+  t.after(project.remove);
+  writeProjectFile(project.root, 'glossary/concepts/queue-entry.yml', conceptText);
+  writeProjectFile(project.root, 'glossary/general-words.txt', [...testGeneralWords, 'outcome'].sort().join('\n') + '\n');
+  await writeContextiveFile(project);
+  const unused = runScript('glossary-check.mjs', { cwd: project.root, args: ['--finalize', 'HEAD'] });
+  assert.equal(unused.status, 0, unused.stdout);
+  assert.match(unused.stdout, /^unused: no changed file outside glossary\/ contains the concept queue-entry; this line does not set exit code 1\.$/m);
+  assert.match(unused.stdout, /^unused: no changed file outside glossary\/ contains the general word outcome; /m);
+  writeProjectFile(project.root, 'src/check.js', 'const wordText = 1;\n\nThe queue entries and the outcome.\n');
+  const used = runScript('glossary-check.mjs', { cwd: project.root, args: ['--finalize', 'HEAD'] });
+  assert.doesNotMatch(used.stdout, /^unused:/m);
+});
+
+test('--finalize exits 1 on a concept that is both added and retired', async t => {
+  const project = await projectWithContextiveFile();
+  t.after(project.remove);
+  writeProjectFile(project.root, 'glossary/concepts/queue-entry.yml', conceptText.replace('terms:', 'retired: 2026-12-09\nterms:').replace('preferred', 'rejected'));
+  await writeContextiveFile(project);
+  const result = runScript('glossary-check.mjs', { cwd: project.root, args: ['--finalize', 'HEAD'] });
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /^The concept queue-entry is both added and retired since HEAD; remove its file instead\.$/m);
+});
+
+test('--finalize exits 1 on a glossary file that does not parse', async t => {
+  const project = await projectWithContextiveFile();
+  t.after(project.remove);
+  writeProjectFile(project.root, 'glossary/concepts/queue-entry.yml', 'id: queue-entry\nterms: [\n');
+  const result = runScript('glossary-check.mjs', { cwd: project.root, args: ['--finalize', 'HEAD'] });
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /^glossary\/concepts\/queue-entry\.yml does not parse: /m);
+});
+
+test('--finalize exits 1 on a Contextive file that differs from the generated one, also in advisory mode', async t => {
+  const project = await projectWithContextiveFile({ advisoryMode: true, files: { 'src/check.js': 'const wordText = 1;\n' } });
+  t.after(project.remove);
+  writeProjectFile(project.root, 'src/check.js', 'const textFinding = 1;\n');
+  const findingsOnly = runScript('glossary-check.mjs', { cwd: project.root, args: ['--finalize', 'HEAD'] });
+  assert.equal(findingsOnly.status, 0, findingsOnly.stdout);
+  assert.match(findingsOnly.stdout, /^advisory mode: advisory-mode: true in glossary\/glossary-check\.yml, so the glossary findings do not set exit code 1\.$/m);
+  writeProjectFile(project.root, 'glossary/concepts/queue-entry.yml', conceptText);
+  const differingFile = runScript('glossary-check.mjs', { cwd: project.root, args: ['--finalize', 'HEAD'] });
+  assert.equal(differingFile.status, 1);
+  assert.match(differingFile.stdout, /^contextive\.glossary\.yml differs from the one generated from glossary\/\./m);
+});
+
+test('--finalize exits 2 without a base, on a base that is not a commit and together with --glossary', t => {
+  const project = createProject();
+  t.after(project.remove);
+  for (const args of [['--finalize'], ['--finalize', '--summary', 'x'], ['--finalize', 'HEAD', '--glossary', 'HEAD']]) {
+    const result = runScript('glossary-check.mjs', { cwd: project.root, args });
+    assert.equal(result.status, 2, args.join(' '));
+    assert.match(result.stderr, /^usage: /);
+  }
+  const absent = runScript('glossary-check.mjs', { cwd: project.root, args: ['--finalize', 'absent'] });
+  assert.equal(absent.status, 2);
+  assert.match(absent.stderr, /^The base absent is not a commit\.$/m);
+});
+
+test('--finalize skips every check when the general words are absent from the working tree', t => {
+  const project = createProject({ generalWords: null, files: { 'src/check.js': 'const textFinding = 1;\n' } });
+  t.after(project.remove);
+  const result = runScript('glossary-check.mjs', { cwd: project.root, args: ['--finalize', 'HEAD'] });
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /absent from the working tree; the finalize check skips every check/);
+});
+
+test('containsTerm matches the words of a term in sequence and the regular plural of its last word', () => {
+  const words = ['the', 'queue', 'entries', 'of', 'glossary', 'check'];
+  assert.equal(containsTerm(words, 'queue entry'), true);
+  assert.equal(containsTerm(words, 'glossary check'), true);
+  assert.equal(containsTerm(words, 'check glossary'), false);
+  assert.equal(containsTerm(words, 'entry'), true);
+  assert.equal(containsTerm(words, 'queue glossary'), false);
 });

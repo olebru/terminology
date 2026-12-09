@@ -1,0 +1,20 @@
+id: unused-addition
+contexts: [terminology]
+definition: >-
+  A concept, term or general word that the working tree adds since the base of the finalize check
+  and that no changed file outside glossary/, the Contextive file, the code owners file and the
+  exempt paths contains: an added concept without retired none of whose preferred or admitted terms
+  occurs, a preferred or admitted term that an existing concept without retired did not have at the
+  base and that does not occur, or an added general word that does not occur. A term occurs in a text
+  when the words of the text contain its words in sequence, the last word also in its regular
+  plural. The finalize check lists each one in its output and in the summary without changing its
+  exit code, and the terminologist removes it from the glossary diff or reports why a changed file
+  names it in a way the finalize check does not match.
+not: >-
+  A glossary finding, which the finalize check reports with exit code 1 outside advisory mode.
+part-of: finalize-check
+terms:
+  - { term: unused addition, status: preferred }
+implemented-by:
+  code: [unusedAdditions]
+  files: [scripts/lib/finalize-check.mjs]

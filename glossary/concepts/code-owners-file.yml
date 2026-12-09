@@ -7,7 +7,8 @@ definition: >-
   lists the logins under qualified-human-architects in the glossary check configuration, appended at
   the end, and leaves every other line unchanged. With no qualified human architects it writes none of these
   lines. With --check the script exits 1 when the lines in the file differ from the generated
-  ones; the glossary check workflow runs it with --check.
+  ones; the finalize check, and with it the glossary check workflow, compares the file in the
+  working tree with the generated one in the same way and exits 1 when they differ.
   With branch protection that requires a review from code owners, only a qualified human architect
   approves a pull request that changes a file under glossary/.
 terms:

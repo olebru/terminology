@@ -6,7 +6,9 @@ definition: >-
   and the text of each file under glossary/, in the order of the paths. The glossary check computes
   the content id for every glossary it reads, from the working tree, the index or a ref, and reads
   the stored glossary instead of parsing the files again when a file with that content id exists.
-  Without CLAUDE_PLUGIN_DATA it neither reads nor writes the glossary cache.
+  Without CLAUDE_PLUGIN_DATA it neither reads nor writes the glossary cache. The finalize check
+  reads no glossary cache and parses the glossary files of the working tree and of the base on each
+  run.
 terms:
   - { term: glossary cache, status: preferred }
 implemented-by:

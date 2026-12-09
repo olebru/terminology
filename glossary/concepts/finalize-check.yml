@@ -1,17 +1,28 @@
 id: finalize-check
 contexts: [terminology]
 definition: >-
-  The mode of the glossary check that the terminologist runs before the pull request of a task and
-  that the glossary check workflow runs on the pull request. It checks a range and reports the
-  glossary findings of the range; a Contextive file or code owners file that differs from the
-  generated one; a file under glossary/ that does not parse; a concept that the range both adds and
-  retires; and a concept, term or general word that the range adds and that no changed file outside
-  glossary/, the Contextive file and the code owners file uses. It exits 1 on any of these except the
-  last kind, which it reports without changing the exit code.
+  The mode --finalize <base> [--summary <file>] of the glossary check, which the terminologist runs
+  with the merge base of HEAD and the default branch before the pull request of a task, and which the
+  glossary check workflow runs on the pull request. It compares the base commit with the working
+  tree: the files that differ from the base, committed or not, and the untracked files that git does
+  not ignore. It reads the glossary from the working tree and the glossary of the base from the base
+  commit, which counts as a glossary without concepts and general words when it is absent or does
+  not parse. It reports a file under glossary/ that does not parse, and then no other check; the
+  glossary findings in the changed files outside glossary/, the Contextive file and the code owners
+  file, skipping exempt paths; a Contextive file or code owners file in the working tree that differs
+  from the generated one; a concept that is absent from the base and retired in the working tree; and
+  each unused addition. It exits 1 on any of these except the unused additions, which leave the exit
+  code unchanged; in advisory mode the glossary findings alone leave it at 0. With --summary it
+  appends to the file a Markdown list of the concepts that are added, changed, retired and removed
+  since the base, the general words that are added and removed, the unused additions and the counts
+  of glossary findings, differing generated files and concepts both added and retired. It exits 2
+  outside a git repository, on wrong arguments, together with --glossary, and on a base that is not a
+  commit, and skips every check when glossary/general-words.txt is absent from the working tree.
 not: >-
-  The end review, which the terminologist does by reading the change, not by running a script.
+  The end review, which the terminologist does by reading the change, not by running a script. The
+  --range mode, which compares two commits and reads the glossary from the head of the range.
 part-of: glossary-check
 terms:
   - { term: finalize check, status: preferred }
 implemented-by:
-  files: [scripts/glossary-check.mjs, .github/workflows/glossary-check.yml]
+  files: [scripts/lib/finalize-check.mjs, scripts/glossary-check.mjs, .github/workflows/glossary-check.yml]

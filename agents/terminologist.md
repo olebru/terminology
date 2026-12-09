@@ -76,13 +76,19 @@ Write each question so that it stands alone:
 
 The concept files of the diff have no status or approval key. To retire a concept that is on the default branch, add `retired: <date>` and set each of its terms to `rejected` or `retired`. Sort `glossary/general-words.txt` with one word per line.
 
-The agent that started you starts you once the code of the task is finished, before anything is committed for the pull request. Finalize the diff against the code as it is:
+The agent that started you starts you once the code of the task is finished, before anything is committed for the pull request. Finalize the diff against the code as it is, with the finalize check from the project root:
 
-- Every concept, term and general word that the diff adds is used by a changed file outside `glossary/`, or it leaves the diff.
-- No concept is both added and retired in the diff.
+```sh
+node ${CLAUDE_PLUGIN_ROOT}/scripts/glossary-check.mjs --finalize $(git merge-base HEAD origin/HEAD)
+```
+
+It compares the base with the working tree, committed or not, and reads the glossary from the working tree. It exits 1 on a glossary finding in a changed file, a file under `glossary/` that does not parse, a Contextive file or code owners file that differs from the generated one, and a concept that the diff both adds and retires. In advisory mode the glossary findings leave the exit code at 0; the other kinds still exit 1. It also lists each concept, term and general word that the diff adds and no changed file outside `glossary/` contains, without changing the exit code.
+
+- Resolve every line that sets exit code 1: change the diff, or report a name in the code that has to change to the agent that started you.
+- Remove each unused addition from the diff, unless a changed file names it in a way the check cannot match; say which in your report.
 - Every definition describes the code as it is, not as it was planned.
-- `node ${CLAUDE_PLUGIN_ROOT}/scripts/glossary-check.mjs --all` reports no finding in a file that the task changes.
-- The Contextive file and the code owners file match the generated ones: run both scripts and check that `git status` shows no new change from them.
+
+The glossary check workflow runs the same finalize check on the pull request and writes the concepts and general words that the pull request adds, changes, retires and removes to the job summary.
 
 Then report the diff as finished, with one line per concept for the description of the pull request. The agent that started you opens the pull request with the glossary diff and the code together; a qualified human architect reviews and merges it, and the merge approves its concepts, terms and general words. When a review comment changes a term, the agent that started you starts you again with the comment, and you change the diff.
 
