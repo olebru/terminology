@@ -98,6 +98,12 @@ Terminology 3.0 drops the pull request that changed only `glossary/` and was mer
 
 Branch protection stays as it is: the glossary check is a required status check, and a review from code owners covers every pull request that changes `glossary/`.
 
+## Upgrade from 3.0 to 3.1
+
+Terminology 3.1 adds the finalize check, `glossary-check.mjs --finalize <base> [--summary <file>]`. The glossary check workflow runs it in place of the `--range` check and the two steps that compared the Contextive file and the code owners file with the generated ones. Besides those checks, it fails on a concept that is added and retired since the base, and it lists each unused addition without failing. The job summary of a run lists the concepts added, changed, retired and removed since the base and the general words added and removed. 3.1 also adds the Contextive file hook: after an Edit or Write tool call on a file under `glossary/`, it writes `contextive.glossary.yml` when that file differs from the one generated from the working tree. The commit hook no longer denies a staged Contextive file that differs from the generated one; the finalize check reports it in CI. The concept file format is unchanged.
+
+1. Update the plugin to 3.1.0 and change the workflow reference to `@v3.1.0`.
+
 ## Versions
 
 A release is a tag `vX.Y.Z` whose commit has `"version": "X.Y.Z"` in `.claude-plugin/plugin.json`. A project calls the workflow at the same tag. `release-check.sh` validates the plugin, runs the tests and measures the edit hook before a tag.
