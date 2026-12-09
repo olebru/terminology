@@ -2,11 +2,10 @@ id: general-word
 contexts: [terminology]
 definition: >-
   A word that a new declared name may contain without naming a concept: one line of
-  glossary/general-words.txt, in lowercase. The terminologist adds or removes one in the working branch of a task,
-  and the merge of its pull request approves the change; adoption writes the first ones as the
-  starting general words. A word that is by itself a counted term, or the
-  regular plural of one, maps to the concepts of that term even when glossary/general-words.txt lists
-  it.
+  glossary/general-words.txt, in lowercase. The terminologist adds or removes one in the working
+  branch of a task, and the merge of its pull request approves the change; adoption writes the first
+  ones as the starting general words. A word that is by itself a counted term, or the regular plural
+  of one, maps to the concepts of that term even when glossary/general-words.txt lists it.
 not: >-
   A term, which names a concept. A rejected word, which must not be used for its concept.
 part-of: vocabulary

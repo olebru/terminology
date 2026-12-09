@@ -5,11 +5,12 @@ definition: >-
   terminology, which the CI of a project calls as
   olebru/terminology/.github/workflows/glossary-check.yml@vX.Y.Z with the input runs-on. It checks
   out the project with its full history and the scripts of the plugin into .terminology and runs the
-  finalize check with the glossary from HEAD: for a pull request HEAD is its merge commit and the
-  range starts at the first parent of that commit, and for a push the range starts at the commit
-  before the push. It fetches no default branch and fails when the finalize check exits 1. It writes
-  a job summary that lists the concepts the range adds, changes and retires and the general words it
-  adds, for the qualified human architect who merges the pull request.
+  glossary check with --range and the glossary from HEAD. The range ends at HEAD; for a pull request
+  whose HEAD is a merge commit it starts at the first parent of that commit, for another pull request
+  at the merge base with its base, for a push at the commit before the push, and otherwise at the
+  merge base with the default branch. It then compares the Contextive file and the code owners file
+  with the generated ones. It fails when the glossary check exits 1 or either file differs, and
+  skips both comparisons when glossary/general-words.txt is absent from HEAD.
 terms:
   - { term: glossary check workflow, status: preferred }
 implemented-by:

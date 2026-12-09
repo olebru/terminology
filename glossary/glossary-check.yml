@@ -1,3 +1,3 @@
-exempt-paths: ["**/Migrations/**", "starting-glossary/**", "tests/fixture-glossary/**"]
+exempt-paths: ["**/Migrations/**", "scripts/lib/starting-concepts.json", "starting-glossary/**", "tests/fixture-glossary/**"]
 programming-languages: {}
 qualified-human-architects: [olebru]

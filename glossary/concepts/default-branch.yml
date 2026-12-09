@@ -3,10 +3,11 @@ contexts: [terminology]
 definition: >-
   The branch that refs/remotes/origin/HEAD of a project points to. The scripts of the plugin resolve
   it with git symbolic-ref refs/remotes/origin/HEAD and fall back to git ls-remote --symref origin
-  HEAD, with no fallback to origin/main; adoption and the starting general words read the files of
-  the project from it. A concept file on it is approved, because a qualified human architect merged
-  the pull request that added it. The Claude Code hooks and the glossary check workflow read no
-  glossary from it.
+  HEAD, with no fallback to origin/main; the starting general words, which adoption builds, read the
+  files of the project from it. A concept file on it is approved, because a qualified human
+  architect merged the pull request that added it. The Claude Code hooks and the glossary check
+  workflow read no glossary from it and fetch nothing; the glossary check workflow uses its merge
+  base with HEAD as the start of the range when the event names no other start.
 terms:
   - { term: default branch, status: preferred }
 implemented-by:

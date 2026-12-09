@@ -2,12 +2,16 @@ id: glossary-check
 contexts: [terminology]
 definition: >-
   The script that reports four rules: in a new declared name, a word outside the vocabulary, a word
-  outside its contexts and an ambiguous word; in the changed text, a rejected word. It reads the
-  glossary, the general words and the glossary check configuration from the version of the project
-  it checks: the working tree for the edit hook, the index for the commit hook and HEAD for the
-  glossary check workflow; it fetches nothing. The edit hook and the commit hook run it, and the
-  terminologist and the glossary check workflow run its finalize check. It exits 1 on a finding, and
-  0 in advisory mode.
+  outside its contexts and an ambiguous word; in the changed text, a rejected word. Its modes are
+  --edit for the hook input of an Edit or Write tool call, --staged for the staged files against
+  HEAD, --range <base>..<head> for the commits of a range, and --all for every tracked and untracked
+  file that git does not ignore. It reads the glossary, the general words and the glossary check
+  configuration from the working tree for --edit and --all, from the index for --staged, and from
+  the head of the range for --range, or from the ref of --glossary; it fetches nothing. The edit hook
+  and the commit hook run its checks on an edit and on the staged files, the glossary check workflow
+  runs it with --range, and the terminologist runs it with --all before the pull request. It skips every check when
+  glossary/general-words.txt is absent from the glossary it reads. It exits 1 on a finding, 0
+  without a finding or in advisory mode, and 2 on wrong arguments or a glossary that cannot be read.
 terms:
   - { term: glossary check, status: preferred }
 implemented-by:

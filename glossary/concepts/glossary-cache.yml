@@ -1,10 +1,12 @@
 id: glossary-cache
 contexts: [terminology]
 definition: >-
-  The parsed glossary, stored as JSON in the data folder of the plugin (CLAUDE_PLUGIN_DATA) under an
-  id of the content of glossary/ it was parsed from: the working tree for the edit hook and the
-  index for the commit hook. The edit hook and the commit hook read it instead of parsing the
-  glossary again while that content is unchanged.
+  The parsed glossary, stored as JSON in the data folder of the plugin (CLAUDE_PLUGIN_DATA) in a file
+  named after the content id of the glossary files it was parsed from: the sha256 hash of the path
+  and the text of each file under glossary/, in the order of the paths. The glossary check computes
+  the content id for every glossary it reads, from the working tree, the index or a ref, and reads
+  the stored glossary instead of parsing the files again when a file with that content id exists.
+  Without CLAUDE_PLUGIN_DATA it neither reads nor writes the glossary cache.
 terms:
   - { term: glossary cache, status: preferred }
 implemented-by:
