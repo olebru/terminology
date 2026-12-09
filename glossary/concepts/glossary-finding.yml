@@ -3,8 +3,9 @@ contexts: [terminology]
 definition: >-
   One violation that the glossary check or the end review of the terminologist reports, with
   path:line, the rule and the word, which is the whole term for a matched term; for a rejected word
-  also the concept and the replacement term, and for a counted term also the ids of the concepts it
-  names, shown with their context ids.
+  also the concept and the replacement term, or, when the concept has no preferred term, the note of
+  the term; and for a counted term also the ids of the concepts it names, shown with their context
+  ids.
 terms:
   - { term: finding, status: preferred }
 implemented-by:

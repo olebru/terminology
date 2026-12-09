@@ -10,7 +10,7 @@ The glossary contains every concept of the project and the terms that name it. T
 | `glossary/concepts/<id>.yml` | One concept per file; the file name is the concept id |
 | `glossary/general-words.txt` | The general words: the words a declared name may contain without naming a concept, in lowercase, one per line, sorted, and nothing else |
 | `glossary/glossary-check.yml` | The glossary check configuration: `exempt-paths`, `programming-languages`, `qualified-human-architects` and `advisory-mode` |
-| `contextive.glossary.yml` | The Contextive file for editor hovers, generated from the glossary; the Contextive file hook regenerates it after each edit under `glossary/` |
+| `contextive.glossary.yml` | The Contextive file for editor hovers, generated from the glossary with `contextive-file.mjs`; the commit hook and the glossary check workflow compare it with the generated one |
 | `.github/CODEOWNERS` | The code owners file: its lines for `/glossary/`, `/contextive.glossary.yml` and its own path list the qualified human architects, generated from the glossary check configuration |
 
 ## Concept file

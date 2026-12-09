@@ -6,7 +6,9 @@ definition: >-
   reports a new occurrence of it under the paths of the concept's contexts: in a file of a
   programming language only in declared names, comments and string literals, and in any other file
   in the whole text. An occurrence inside a preferred or admitted term of another concept, or inside
-  an entry of the except list of the term, is skipped. A word that names a protocol, framework or
+  an entry of the except list of the term, is skipped. The finding names replaced-by of a retired
+  term, else the preferred term of the concept, and for a retired concept without a preferred term
+  the note of the term. A word that names a protocol, framework or
   language construct is described in not instead of being rejected.
 is-a: term
 terms:

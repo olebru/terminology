@@ -6,7 +6,8 @@ definition: >-
   for /glossary/, /contextive.glossary.yml and the path of the file itself with one line each that
   lists the logins under qualified-human-architects in the glossary check configuration, appended at
   the end, and leaves every other line unchanged. With no qualified human architects it writes none of these
-  lines. The finalize check reports a code owners file whose lines differ from the generated ones.
+  lines. With --check the script exits 1 when the lines in the file differ from the generated
+  ones; the glossary check workflow runs it with --check.
   With branch protection that requires a review from code owners, only a qualified human architect
   approves a pull request that changes a file under glossary/.
 terms:
