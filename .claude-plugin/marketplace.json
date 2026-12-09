@@ -9,7 +9,7 @@
     {
       "name": "terminology",
       "source": "./",
-      "description": "A qualified human architect approves every concept and term in the glossary of a project before code uses it."
+      "description": "A qualified human architect approves every concept and term in the glossary of a project by merging the pull request that contains them with the code that uses them."
     }
   ]
 }
