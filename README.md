@@ -104,6 +104,12 @@ Terminology 3.1 adds the finalize check, `glossary-check.mjs --finalize <base> [
 
 1. Update the plugin to 3.1.0 and change the workflow reference to `@v3.1.0`.
 
+## Upgrade from 3.1.0 to 3.1.1
+
+Terminology 3.1.1 fixes `glossary-check.mjs --all`: it read every path that `git ls-files --others` lists, and threw `EISDIR` on an untracked nested git repository, such as an agent worktree under `.claude/worktrees/`, which that command lists as a directory. `--all` now reads regular files only, and `.claude/worktrees/**` is an always exempt path. The concept file format and the workflow are unchanged.
+
+1. Update the plugin to 3.1.1 and change the workflow reference to `@v3.1.1`.
+
 ## Versions
 
 A release is a tag `vX.Y.Z` whose commit has `"version": "X.Y.Z"` in `.claude-plugin/plugin.json`. A project calls the workflow at the same tag. `release-check.sh` validates the plugin, runs the tests and measures the edit hook before a tag.
