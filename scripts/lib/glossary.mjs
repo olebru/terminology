@@ -16,6 +16,7 @@ export const alwaysExemptPaths = [
   'glossary/**',
   'contextive.glossary.yml',
   '.terminology/**',
+  '.claude/worktrees/**',
   '**/vendor/**',
   '**/node_modules/**',
   '**/bin/**',

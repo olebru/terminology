@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { appendFileSync, existsSync, readFileSync, realpathSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { git, gitOrNull, readObjects, repositoryRoot } from './lib/default-branch.mjs';
 import { finalizeCheckFailed, finalizeCheckSummary, finalizeCheckText, runFinalizeCheck } from './lib/finalize-check.mjs';
@@ -116,6 +116,10 @@ export function checkRange(root, base, head, glossary) {
   return { paths, findings: findingsForObjectPairs(root, pairs, glossary) };
 }
 
+function isRegularFile(absolutePath) {
+  return statSync(absolutePath, { throwIfNoEntry: false })?.isFile() ?? false;
+}
+
 export function checkAll(root, glossary) {
   const paths = splitNullTerminated(git(root, ['ls-files', '-z', '--cached', '--others', '--exclude-standard']));
   const findings = [];
@@ -124,7 +128,7 @@ export function checkAll(root, glossary) {
       continue;
     }
     const absolutePath = path.join(root, filePath);
-    if (!existsSync(absolutePath)) {
+    if (!isRegularFile(absolutePath)) {
       continue;
     }
     findings.push(...findingsForFile(filePath, null, readFileSync(absolutePath, 'utf8'), glossary));
