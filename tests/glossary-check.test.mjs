@@ -40,6 +40,19 @@ test('--all exits 0 when there is no finding', t => {
   assert.match(result.stdout, /0 findings/);
 });
 
+test('--all skips a nested git repository and every file under .claude/worktrees/', t => {
+  const project = createProject({ files: { 'src/check.js': 'const wordText = 1;\n' } });
+  t.after(project.remove);
+  runGit(project.root, ['worktree', 'add', '--quiet', '-b', 'agent', '.claude/worktrees/agent']);
+  writeProjectFile(project.root, '.claude/worktrees/agent/src/agent.js', 'const textFinding = 1;\n');
+  writeProjectFile(project.root, '.claude/worktrees/loose/src/loose.js', 'const textFinding = 1;\n');
+  writeProjectFile(project.root, 'nested/src/nested.js', 'const wordText = 1;\n');
+  runGit(path.join(project.root, 'nested'), ['init', '--quiet']);
+  const result = runScript('glossary-check.mjs', { cwd: project.root, args: ['--all'] });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /0 findings/);
+});
+
 test('--staged checks the staged files against HEAD', t => {
   const project = createProject({ files: { 'src/check.js': 'const wordText = 1;\n' } });
   t.after(project.remove);
